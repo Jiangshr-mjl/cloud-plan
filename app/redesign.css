@@ -3979,3 +3979,20 @@ h1,h2,h3 {
 .week-focus .weekly-subtasks>.task-row{min-height:56px;padding-block:8px}
 .week-focus .weekly-goal{padding-bottom:4px}
 .week-focus .project-card>summary{padding-top:12px;padding-bottom:8px}
+/* Center the project view selector independently of the date control. */
+@media(min-width:851px){
+ .view-goals .goal-view-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+ .view-goals .goal-view-toolbar>.goal-view-switch{grid-column:2;justify-self:center;margin-inline:0}
+ .view-goals .goal-view-toolbar>.project-schedule{grid-column:3;justify-self:end}
+}
+@media(max-width:850px){
+ .view-goals .goal-view-toolbar>.goal-view-switch{align-self:center;margin-inline:auto}
+}
+@media(min-width:851px) and (max-width:1150px){
+ .view-goals .goal-view-toolbar>.project-schedule{grid-column:1 / -1;grid-row:2}
+}
+@media(max-width:850px){
+ .view-goals .goal-view-toolbar{flex-direction:column;align-items:stretch}
+ .view-goals .goal-view-toolbar>.goal-view-switch{width:100%;justify-content:center}
+ .view-goals .goal-view-toolbar>.goal-view-switch>button{flex:1;min-width:0}
+}
