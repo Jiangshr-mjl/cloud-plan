@@ -3970,3 +3970,12 @@ h1,h2,h3 {
 .week-focus .weekly-subtask-heading>.text-button{color:var(--muted);font-size:13px;min-height:44px;padding-block:6px}
 .week-focus .weekly-subtask-heading>.text-button:hover{color:var(--blue,#2167b5)}
 .week-focus .weekly-subtasks{border-left-color:rgb(33 103 181 / 12%)}
+/* Compact weekly focus without redundant date captions. */
+.week-focus .weekly-goal>.task-row{min-height:52px;padding:8px 0 0;align-items:center}
+.week-focus .weekly-goal>.task-row .task-meta:empty{display:none}
+.week-focus .weekly-subtask-heading{padding-bottom:0}
+.week-focus .weekly-goal>.weekly-quick-add{margin-top:0;margin-bottom:4px}
+.week-focus .weekly-subtasks{margin-bottom:8px}
+.week-focus .weekly-subtasks>.task-row{min-height:56px;padding-block:8px}
+.week-focus .weekly-goal{padding-bottom:4px}
+.week-focus .project-card>summary{padding-top:12px;padding-bottom:8px}
