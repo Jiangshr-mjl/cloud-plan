@@ -3983,3 +3983,4 @@ h1,h2,h3 {
 .view-goals .goal-view-switch{gap:0}
 .view-goals .goal-view-switch>button{margin:0}
 .history-project-group>.history-subproject{margin-left:20px;border-left:1px solid var(--line);padding-left:12px}.history-subproject>.history-day h2{font-size:17px}@media(max-width:640px){.history-project-group>.history-subproject{margin-left:8px;padding-left:8px}}
+.history-month>.history-week,.history-week>.history-date{margin-left:16px;padding-left:12px;border-left:1px solid var(--line)}.history-week>.history-day h2{font-size:18px}.history-date>.history-day h2{font-size:16px}@media(max-width:640px){.history-month>.history-week,.history-week>.history-date{margin-left:6px;padding-left:6px}}
