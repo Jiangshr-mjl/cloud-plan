@@ -361,13 +361,13 @@ export default function Planner() {
       const days=weeks.get(week)!;days.set(date,[...(days.get(date) ?? []),task]);
     }
     const heading=(title:string,count:number)=><summary className="history-day"><ChevronRight className="history-chevron" size={18} aria-hidden="true"/><h2>{title}</h2><span>{count} 项完成</span></summary>;
-    return [...months].sort(([a],[b])=>b.localeCompare(a)).map(([month,weeks])=><details className="history-group history-month" key={month}>{heading(`${month.slice(0,4)}年${Number(month.slice(5))}月`,[...weeks.values()].reduce((n,days)=>n+[...days.values()].reduce((n,items)=>n+items.length,0),0))}{[...weeks].sort(([a],[b])=>b.localeCompare(a)).map(([week,days])=><details className="history-group history-week" key={week}>{heading(`${week.slice(5).replace('-','/')} — ${habitDate(week,6).slice(5).replace('-','/')}`,[...days.values()].reduce((n,items)=>n+items.length,0))}{[...days].sort(([a],[b])=>b.localeCompare(a)).map(([date,items])=><details className="history-group history-date" key={date} data-history-date={date}>{heading(dateLabel(date),items.length)}{items.map(t=>t.kind === "goal" ? projectCard(t) : row(t,undefined,0,true))}</details>)}</details>)}</details>);
+    return [...months].sort(([a],[b])=>b.localeCompare(a)).map(([month,weeks])=><details className="history-group history-month" key={month}>{heading(`${month.slice(0,4)}年${Number(month.slice(5))}月`,[...weeks.values()].reduce((n,days)=>n+[...days.values()].reduce((n,items)=>n+items.length,0),0))}{[...weeks].sort(([a],[b])=>b.localeCompare(a)).map(([week,days])=><details className="history-group history-week" key={week}>{heading(`${week.slice(5).replace('-','/')} — ${habitDate(week,6).slice(5).replace('-','/')}`,[...days.values()].reduce((n,items)=>n+items.length,0))}{[...days].sort(([a],[b])=>b.localeCompare(a)).map(([date,items])=><details className="history-group history-date" key={date} data-history-date={date}>{heading(dateLabel(date),items.length)}{completedByProject(items, false)}</details>)}</details>)}</details>);
   }
-  function completedByProject() {
+  function completedByProject(items: Task[] = completed, showDate = true) {
     const byId = new Map(tasks.map(t => [t.id, t]));
     type Group={title:string;items:Task[];children:Map<string,Group>};
     const groups=new Map<string,Group>();
-    for(const task of completed){
+    for(const task of items){
       const ancestry:Task[]=[],seen=new Set<string>();
       let parent=task.kind === "goal" ? task : task.parentId ? byId.get(task.parentId) : undefined;
       while(parent && !seen.has(parent.id)){
@@ -383,7 +383,7 @@ export default function Planner() {
       group.items.push(task);
     }
     const count=(g:Group):number=>g.items.length+[...g.children.values()].reduce((sum,c)=>sum+count(c),0);
-    const render=(level:Map<string,Group>,depth=0):React.ReactNode=>[...level].map(([id,g])=><details className={`history-group history-project-group ${depth ? "history-subproject" : ""}`} key={id} data-history-project={id}><summary className="history-day"><ChevronRight className="history-chevron" size={18} aria-hidden="true"/><h2><FolderOpen size={16} aria-hidden="true"/>{g.title}</h2><span>{count(g)} 项完成</span></summary>{g.items.map(task=><div key={task.id}><div className="history-project-meta"><time dateTime={task.completedAt!}>{dateLabel(beijingDate(new Date(task.completedAt!)))}完成</time></div>{row(task,undefined,0,true,false,false,true)}</div>)}{render(g.children,depth+1)}</details>);
+    const render=(level:Map<string,Group>,depth=0):React.ReactNode=>[...level].map(([id,g])=><details className={`history-group history-project-group ${depth ? "history-subproject" : ""}`} key={id} data-history-project={id}><summary className="history-day"><ChevronRight className="history-chevron" size={18} aria-hidden="true"/><h2><FolderOpen size={16} aria-hidden="true"/>{g.title}</h2><span>{count(g)} 项完成</span></summary>{g.items.map(task=><div key={task.id}>{showDate && <div className="history-project-meta"><time dateTime={task.completedAt!}>{dateLabel(beijingDate(new Date(task.completedAt!)))}完成</time></div>}{row(task,undefined,0,true,false,false,true)}</div>)}{render(g.children,depth+1)}</details>);
     return render(groups);
   }
 
