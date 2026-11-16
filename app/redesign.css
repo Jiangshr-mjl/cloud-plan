@@ -3982,3 +3982,4 @@ h1,h2,h3 {
 /* Keep the selected fill and underline flush with their own tab segment. */
 .view-goals .goal-view-switch{gap:0}
 .view-goals .goal-view-switch>button{margin:0}
+.history-project-group>.history-subproject{margin-left:20px;border-left:1px solid var(--line);padding-left:12px}.history-subproject>.history-day h2{font-size:17px}@media(max-width:640px){.history-project-group>.history-subproject{margin-left:8px;padding-left:8px}}

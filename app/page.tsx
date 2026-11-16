@@ -351,23 +351,26 @@ export default function Planner() {
 
   function completedByProject() {
     const byId = new Map(tasks.map(t => [t.id, t]));
-    const groups = new Map<string, { title: string; items: {task: Task; path: string}[] }>();
-    for (const task of completed) {
-      const ancestry: Task[] = [];
-      const visited = new Set<string>();
-      let parent = task.kind === "goal" ? task : task.parentId ? byId.get(task.parentId) : undefined;
-      while (parent && !visited.has(parent.id)) {
-        visited.add(parent.id);
-        if (parent.kind === "goal") ancestry.unshift(parent);
-        parent = parent.parentId ? byId.get(parent.parentId) : undefined;
+    type Group={title:string;items:Task[];children:Map<string,Group>};
+    const groups=new Map<string,Group>();
+    for(const task of completed){
+      const ancestry:Task[]=[],seen=new Set<string>();
+      let parent=task.kind === "goal" ? task : task.parentId ? byId.get(task.parentId) : undefined;
+      while(parent && !seen.has(parent.id)){
+        seen.add(parent.id);if(parent.kind === "goal")ancestry.unshift(parent);
+        parent=parent.parentId ? byId.get(parent.parentId) : undefined;
       }
-      const root = ancestry[0];
-      const key = root?.id ?? "unassigned";
-      const group = groups.get(key) ?? {title: root?.title ?? "未关联项目", items: []};
-      group.items.push({task, path: ancestry.slice(1).map(t => t.title).join(" / ")});
-      groups.set(key, group);
+      let level=groups,group:Group|undefined;
+      for(const project of ancestry){
+        if(!level.has(project.id))level.set(project.id,{title:project.title,items:[],children:new Map()});
+        group=level.get(project.id)!;level=group.children;
+      }
+      if(!group){if(!groups.has("unassigned"))groups.set("unassigned",{title:"未关联项目",items:[],children:new Map()});group=groups.get("unassigned")!;}
+      group.items.push(task);
     }
-    return [...groups].sort(([a], [b]) => a === "unassigned" ? 1 : b === "unassigned" ? -1 : 0).map(([id, group]) => <details className="history-group history-project-group" key={id} data-history-project={id}><summary className="history-day"><ChevronRight className="history-chevron" size={18} aria-hidden="true" /><h2><FolderOpen size={16} aria-hidden="true" />{group.title}</h2><span>{group.items.length} 项完成</span></summary>{group.items.map(({task,path}) => <div key={task.id}><div className="history-project-meta">{path && <span>{path}</span>}<time dateTime={task.completedAt!}>{dateLabel(beijingDate(new Date(task.completedAt!)))}完成</time></div>{row(task,undefined,0,true)}</div>)}</details>);
+    const count=(g:Group):number=>g.items.length+[...g.children.values()].reduce((sum,c)=>sum+count(c),0);
+    const render=(level:Map<string,Group>,depth=0):React.ReactNode=>[...level].map(([id,g])=><details className={`history-group history-project-group ${depth ? "history-subproject" : ""}`} key={id} data-history-project={id}><summary className="history-day"><ChevronRight className="history-chevron" size={18} aria-hidden="true"/><h2><FolderOpen size={16} aria-hidden="true"/>{g.title}</h2><span>{count(g)} 项完成</span></summary>{g.items.map(task=><div key={task.id}><div className="history-project-meta"><time dateTime={task.completedAt!}>{dateLabel(beijingDate(new Date(task.completedAt!)))}完成</time></div>{row(task,undefined,0,true,false,false,true)}</div>)}{render(g.children,depth+1)}</details>);
+    return render(groups);
   }
 
   function projectTimeline() {
