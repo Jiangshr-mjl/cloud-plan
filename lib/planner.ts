@@ -146,6 +146,17 @@ export function promoteUrgency(tasks: Task[], revision: number, now = new Date()
   const today = beijingDate(new Date(now));
   let changed = false;
   const next = tasks.map(task => {
+    if(task.kind === "habit" && task.habit && task.plannedDate && task.habit.checks.length < 21){
+      // Only completed calendar days count as missed; today is still available.
+      const start=task.plannedDate;
+      const yesterday=habitDate(today,-1);
+      for(let day=start;day<yesterday && day<habitDate(start,20);day=habitDate(day,1)){
+        if(!task.habit.checks.includes(day) && !task.habit.checks.includes(habitDate(day,1))){
+          changed=true;
+          return {...task,plannedDate:today,habit:{...task.habit,checks:[]},version:revision,updatedAt:now};
+        }
+      }
+    }
     if ((task.kind !== "goal" && task.kind !== "step") || task.completedAt || task.urgent || !task.dueDate) return task;
     const days = (Date.parse(task.dueDate) - Date.parse(today)) / 86400000;
     if (days > (task.important ? 7 : 3)) return task;
