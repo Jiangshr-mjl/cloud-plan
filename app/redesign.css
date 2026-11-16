@@ -3998,3 +3998,31 @@ h1,h2,h3 {
 .daily-habit-check[aria-pressed=true]{background:#dcecff;border-color:transparent}
 .daily-habit-check:disabled{opacity:.55}
 @media(max-width:640px){.daily-habits{padding:12px}.daily-habit{gap:8px}.daily-habit-icon{display:none}.daily-habit strong{font-size:15px}}
+/* Completion history hierarchy: consistent inset steps and distinct type levels. */
+.view-history .records-panel .history-card{--history-indent:20px}
+.view-history .records-panel .history-month>.history-week,
+.view-history .records-panel .history-week>.history-date,
+.view-history .records-panel .history-date>.history-project-group,
+.view-history .records-panel .history-project-group>.history-subproject{margin-left:var(--history-indent);padding-left:12px;border-left:1px solid #dce6f1}
+.view-history .records-panel .history-month>summary.history-day>h2{font-size:24px;font-weight:700}
+.view-history .records-panel .history-week>summary.history-day>h2{font-size:20px;font-weight:650}
+.view-history .records-panel .history-date>summary.history-day>h2{font-size:18px;font-weight:600}
+.view-history .records-panel .history-project-group>summary.history-day>h2{font-size:17px;font-weight:600}
+.view-history .records-panel .history-subproject>summary.history-day>h2{font-size:16px;font-weight:550}
+.view-history .records-panel .history-project-group>div{margin-left:var(--history-indent);padding-left:12px}
+.view-history .records-panel .history-project-group .task-title{font-size:15px;font-weight:450}
+.view-history .records-panel .history-day>h2{min-width:0;overflow-wrap:anywhere;line-height:1.5}
+.view-history .records-panel .history-day>span{font-size:12px;white-space:nowrap}
+@media(max-width:640px){
+ .view-history .records-panel .history-card{--history-indent:10px}
+ .view-history .records-panel .history-month>.history-week,
+ .view-history .records-panel .history-week>.history-date,
+ .view-history .records-panel .history-date>.history-project-group,
+ .view-history .records-panel .history-project-group>.history-subproject,
+ .view-history .records-panel .history-project-group>div{padding-left:6px}
+ .view-history .records-panel .history-month>summary.history-day>h2{font-size:22px}
+ .view-history .records-panel .history-week>summary.history-day>h2{font-size:19px}
+ .view-history .records-panel .history-date>summary.history-day>h2{font-size:17px}
+ .view-history .records-panel .history-group>summary.history-day{flex-wrap:wrap;gap:6px}
+ .view-history .records-panel .history-day>h2{flex:1}
+}
