@@ -1,4 +1,5 @@
 "use client";
+import {useStoredValue} from "./stored-value";
 import {type ReactNode,useEffect,useRef,useState} from 'react';
 import {Pause,Play,Timer,Upload} from 'lucide-react';
 import {beijingDate,habitDate,weekStart} from '@/lib/planner';
@@ -6,11 +7,13 @@ import type {Span} from '@/lib/work-time';
 type Day={day:string;seconds:number};const PREFIX='cloud-plan.work-pending:';
 export function duration(seconds:number){const minutes=Math.floor(seconds/60);return `${Math.floor(minutes/60)} 小时 ${minutes%60} 分 ${Math.floor(seconds%60)} 秒`;}
 export default function WorkTime({accessKey,visible,open,children}:{accessKey:string;visible:boolean;open:()=>void;children?:ReactNode}){
- const [days,setDays]=useState<Day[]>([]),[paused,setPaused]=useState(false),[error,setError]=useState(''),[pending,setPending]=useState(0),[today,setToday]=useState(beijingDate()),[range,setRange]=useState(7);
+ const [days,setDays]=useState<Day[]>([]),[pausedOverride,setPaused]=useState<boolean|null>(null),[error,setError]=useState(''),[pending,setPending]=useState(0),[today,setToday]=useState(beijingDate()),[range,setRange]=useState(7);
  const retry=useRef<()=>void>(()=>{});
- useEffect(()=>{try{setPaused(localStorage.getItem('cloud-plan.work-paused')==='true');}catch{}const changed=(e:StorageEvent)=>{if(e.key==='cloud-plan.work-paused')setPaused(e.newValue==='true');};window.addEventListener('storage',changed);return()=>window.removeEventListener('storage',changed);},[]);
+ const savedPaused=useStoredValue('cloud-plan.work-paused');
+ const paused=pausedOverride ?? savedPaused==='true';
+ useEffect(()=>{const changed=(event:StorageEvent)=>{if(event.key==='cloud-plan.work-paused')setPaused(null);};window.addEventListener('storage',changed);return()=>window.removeEventListener('storage',changed);},[]);
  useEffect(()=>{
- let last=Date.now(),running=false,disposed=false;let memory:Record<string,Span>={};
+ let last=Date.now(),running=false,disposed=false;const memory:Record<string,Span>={};
  function collect(){const now=Date.now(),elapsed=now-last;last=now;setToday(beijingDate());if(paused||elapsed<=0||elapsed>120000)return;const id=PREFIX+crypto.randomUUID();const span:Span=[now-elapsed,now];try{localStorage.setItem(id,JSON.stringify(span));}catch{memory[id]=span;setError('浏览器无法暂存计时，关闭页面前请确认同步成功。');}}
  function queued(){const result:{id:string;span:Span}[]=Object.entries(memory).map(([id,span])=>({id,span}));try{for(let i=0;i<localStorage.length;i++){const id=localStorage.key(i);if(id?.startsWith(PREFIX)){try{const span=JSON.parse(localStorage.getItem(id)!);if(Array.isArray(span)&&span.length===2&&span.every(Number.isFinite))result.push({id,span:span as Span});}catch{}}}}catch{}return result;}
  async function sync(keepalive=false){if(running)return;running=true;let succeeded=false;const all=queued(),batch=all.slice(0,100);if(!disposed)setPending(all.length);try{

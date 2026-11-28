@@ -30,3 +30,6 @@
 实现：app/sortable-tasks.tsx + app/sortable-tasks.css。仅提交现有 reorder 操作，沿用乐观更新和 30 秒防抖队列；不修改 parentId、日期、备注或象限。项目中的子任务只在同一父级范围内排序；历史与时间轴沿用原有展示。拖动安排日期继续位于省略号菜单。
 
 验证：npm run typecheck、npm test（28 项）、npm run build，以及 node --import tsx tests/task-sort.mjs（1360/390 宽度的拖放、取消、键盘、保存刷新、关联字段保留）；新组件单文件 ESLint 通过。全仓 ESLint 存在旧代码和 outputs 文件的存量错误，本次不扩大修改范围。先本地提交、预览；等待用户确认效果，再另行确认发布。
+
+
+2026-11-28 发布确认：用户已确认拖动效果，并要求修正检查错误后发布。全仓 ESLint 已清零（包含警告）；临时 outputs/work 目录不作为源码检查。队列展示状态改由 React state 接收，移除废弃 pending 分支；本机偏好通过 useSyncExternalStore 恢复，保留跨标签页计时暂停同步。排序、延迟上传、习惯提醒与本机设置恢复回归通过。发布沿用原站点和访问权限，不推送 GitHub。

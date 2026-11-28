@@ -1,9 +1,9 @@
 import { applyOperation, promoteUrgency, type Operation, type Snapshot, type Task } from "./planner";
 
 export type DailyOperation = Operation;
-type QueueState = { snapshot: Snapshot; count: number; active: boolean; error: string; conflict: boolean };
+export type QueueState = { snapshot: Snapshot; count: number; active: boolean; error: string; conflict: boolean };
 type Transport = (payload?: { revision: number; operation: Operation }) => Promise<Snapshot>;
-const content = (tasks: Task[]) => JSON.stringify([...tasks].sort((a, b) => a.id.localeCompare(b.id)).map(({ version, createdAt, updatedAt, ...task }) => task));
+const content = (tasks: Task[]) => JSON.stringify([...tasks].sort((a, b) => a.id.localeCompare(b.id)).map(task => Object.fromEntries(Object.entries(task).filter(([key]) => !["version", "createdAt", "updatedAt"].includes(key)))));
 
 /** Local projection over the last acknowledged snapshot. Only one request writes at a time. */
 export class DailyQueue {

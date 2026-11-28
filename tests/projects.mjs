@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+
 import {applyOperation,beijingDate,weekStart} from '../lib/planner.ts';
 import {mkdir} from 'node:fs/promises';
 const browser=await chromium.launch({channel:'msedge'});await mkdir('tests/output/projects',{recursive:true});

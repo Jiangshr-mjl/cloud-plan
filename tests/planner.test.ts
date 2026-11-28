@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { randomUUID } from "node:crypto";
 import { applyOperation, backupSchema, beijingDate, weekStart, isDailyTask, makeBackup, promoteUrgency, quadrant, type Task, type Snapshot } from "../lib/planner";
 import { handlePlanner, hashKey, type Store } from "../lib/api";
-import { DailyQueue } from "../lib/daily-queue";
+import { DailyQueue, type QueueState } from "../lib/daily-queue";
 
 const now = "2026-10-19T12:00:00.000Z";
 test("周计划按周一归属，跨月跨年稳定且不计入每日任务", () => {
@@ -24,11 +24,11 @@ async function until(predicate: () => boolean) {
   for (let i = 0; i < 100; i++) { if (predicate()) return; await new Promise(resolve => setTimeout(resolve, 5)); }
   assert.fail("Queue did not settle");
 }
-function creation(t: Task) { const { version, createdAt, updatedAt, completedAt, ...value } = t; return { type: "create" as const, task: value }; }
+function creation(t: Task) { const value = { ...t }; return { type: "create" as const, task: value }; }
 test("连续新增和排序立即投影，串行响应不会把界面退回旧顺序", async () => {
   const a = task(), b = task(); let server: Snapshot = { revision: 0, tasks: [] }; let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; }); let first = true, active = 0, maxActive = 0;
-  let current: any; const orders: string[][] = [];
+  let current!: QueueState; const orders: string[][] = [];
   const queue = new DailyQueue(server, async payload => {
     if (!payload) return server;
     active++; maxActive = Math.max(maxActive, active);
@@ -45,7 +45,7 @@ test("连续新增和排序立即投影，串行响应不会把界面退回旧�
   for (const order of orders.slice(start)) assert.deepEqual(order, [b.id, a.id]);
 });
 test("响应丢失后重试确认已写入，不重复创建且继续后续队列", async () => {
-  let server: Snapshot = { revision: 0, tasks: [] }, lost = true; let current: any; let posts = 0;
+  let server: Snapshot = { revision: 0, tasks: [] }, lost = true; let current!: QueueState; let posts = 0;
   const queue = new DailyQueue(server, async payload => {
     if (!payload) return server;
     posts++; assert.equal(payload.revision, server.revision);
@@ -58,7 +58,7 @@ test("响应丢失后重试确认已写入，不重复创建且继续后续队�
   assert.equal(posts, 2); assert.equal(server.tasks.length, 2);
 });
 test("队列冲突停止保存，显式加载最新后核对重试保留另一设备数据", async () => {
-  const original = task(); let server: Snapshot = { revision: 1, tasks: [original] }; let current: any;
+  const original = task(); let server: Snapshot = { revision: 1, tasks: [original] }; let current!: QueueState;
   const queue = new DailyQueue(server, async payload => {
     if (!payload) return server;
     if (payload.revision !== server.revision) throw Object.assign(new Error("Conflict"), { status: 409 });
@@ -73,7 +73,7 @@ test("队列冲突停止保存，显式加载最新后核对重试保留另一�
 });
 test("全部计划变更立即显示，最后一次变更后满30秒才上传", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-  let server: Snapshot = { revision: 0, tasks: [] }; let current: any; let posts = 0;
+  let server: Snapshot = { revision: 0, tasks: [] }; let current!: QueueState; let posts = 0;
   const a = task();
   const queue = new DailyQueue(server, async payload => {
     if (!payload) return server;
@@ -94,7 +94,7 @@ test("全部计划变更立即显示，最后一次变更后满30秒才上传", 
 });
 test("上传中的新变更重新计时，旧响应保留本地最新内容", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-  let server: Snapshot = { revision: 0, tasks: [] }; let current: any; let posts = 0;
+  let server: Snapshot = { revision: 0, tasks: [] }; let current!: QueueState; let posts = 0;
   let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
   const a = task();
   const queue = new DailyQueue(server, async payload => {

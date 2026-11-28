@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {applyOperation} from '../lib/planner.ts';
 // Capture the real local UI with browser-only fixtures; no database writes.
 import { chromium } from 'playwright';
-import { mkdir } from 'node:fs/promises';
+
 import { randomUUID } from 'node:crypto';
 const base = 'http://127.0.0.1:5173';
 const today = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());

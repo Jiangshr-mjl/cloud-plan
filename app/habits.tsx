@@ -1,4 +1,5 @@
 "use client";
+import {useStoredValue} from "./stored-value";
 import {useEffect,useRef,useState} from 'react';
 import {Bell,BookOpen,CalendarDays,Check,MoreHorizontal,PersonStanding,Plus,Sprout,X} from 'lucide-react';
 import {beijingDate,habitDate,type Task,type Operation} from '@/lib/planner';
@@ -6,12 +7,14 @@ type Props={tasks:Task[];revision:number;disabled:boolean;visible:boolean;open:(
 type Draft={id:string;title:string;notes:string;start:string;reminder:string;isNew:boolean;revision:number};
 export default function Habits({tasks,revision,disabled,visible,open,onReminderChange,save,remove}:Props){
  const [hideReminder,setHideReminder]=useState(false);
- const [draft,setDraft]=useState<Draft|null>(null);const [clock,setClock]=useState(()=>new Date());const [notifications,setNotifications]=useState(false);const [message,setMessage]=useState('');const notified=useRef(new Set<string>());
+ const [draft,setDraft]=useState<Draft|null>(null);const [clock,setClock]=useState(()=>new Date());const [notificationsOverride,setNotifications]=useState<boolean|null>(null);const [message,setMessage]=useState('');const notified=useRef(new Set<string>());
+ const savedNotifications=useStoredValue('cloud-plan.habit-notifications');
+ const notifications=notificationsOverride ?? savedNotifications==='true';
  const habits=tasks.filter(t=>t.kind==='habit');const today=beijingDate(clock);const time=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hour12:false}).format(clock);
  const due=habits.filter(t=>t.plannedDate&&t.plannedDate<=today&&habitDate(t.plannedDate,20)>=today&&!t.habit?.checks.includes(today)&&t.habit?.reminder&&t.habit.reminder<=time);
  useEffect(()=>{onReminderChange(due.length);},[due.length,onReminderChange]);
- useEffect(()=>{try{setNotifications(localStorage.getItem('cloud-plan.habit-notifications')==='true');}catch{}const tick=()=>setClock(new Date());const timer=setInterval(tick,30000);window.addEventListener('focus',tick);return()=>{clearInterval(timer);window.removeEventListener('focus',tick);};},[]);
- useEffect(()=>{if(!notifications||!('Notification' in window)||Notification.permission!=='granted')return;for(const t of due){const key=`cloud-plan.habit-reminded:${t.id}:${today}`;if(notified.current.has(key))continue;try{if(localStorage.getItem(key))continue;const n=new Notification('Cloud Plan · 习惯打卡提醒',{body:'今天还有习惯等待打卡，回来完成一小步吧。',icon:'/icons/cloud-plan-192.png',tag:key});n.onclick=()=>{window.focus();open();n.close();};notified.current.add(key);localStorage.setItem(key,'1');}catch{setMessage('浏览器暂时无法发送通知，请查看页面内提醒。');}}},[notifications,today,time,tasks]);
+ useEffect(()=>{const tick=()=>setClock(new Date());const timer=setInterval(tick,30000);window.addEventListener('focus',tick);return()=>{clearInterval(timer);window.removeEventListener('focus',tick);};},[]);
+ useEffect(()=>{if(!notifications||!('Notification' in window)||Notification.permission!=='granted')return;for(const t of due){const key=`cloud-plan.habit-reminded:${t.id}:${today}`;if(notified.current.has(key))continue;try{if(localStorage.getItem(key))continue;const n=new Notification('Cloud Plan · 习惯打卡提醒',{body:'今天还有习惯等待打卡，回来完成一小步吧。',icon:'/icons/cloud-plan-192.png',tag:key});n.onclick=()=>{window.focus();open();n.close();};notified.current.add(key);localStorage.setItem(key,'1');}catch{queueMicrotask(()=>setMessage('浏览器暂时无法发送通知，请查看页面内提醒。'));}}},[notifications,today,due,open]);
  useEffect(()=>{const guard=(e:BeforeUnloadEvent)=>{if(draft){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',guard);return()=>window.removeEventListener('beforeunload',guard);},[draft]);
  async function toggleNotifications(){if(notifications){setNotifications(false);try{localStorage.removeItem('cloud-plan.habit-notifications');}catch{}return;}if(!('Notification' in window)){setMessage('此浏览器不支持通知，页面内提醒仍可使用。');return;}try{const permission=await Notification.requestPermission();if(permission==='granted'){setNotifications(true);localStorage.setItem('cloud-plan.habit-notifications','true');setMessage('已开启本机浏览器通知。');}else setMessage('未获得通知权限，页面内提醒仍可使用。可在浏览器网站设置中调整。');}catch{setMessage('无法开启浏览器通知，请使用页面内提醒。');}}
  function edit(task?:Task){setDraft({id:task?.id??crypto.randomUUID(),title:task?.title??'',notes:task?.notes??'',start:task?.plannedDate??today,reminder:task?.habit?.reminder??(task?'':'20:00'),isNew:!task,revision});}
