@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./redesign.css";
+import "./sortable-tasks.css";
 
 export const metadata: Metadata = {
   title: "Cloud Plan · 让计划灵活",

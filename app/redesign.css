@@ -784,7 +784,7 @@ h1,h2,h3 {
   margin-bottom: 12px;
   overflow-wrap: anywhere
 }
-.project-content>.project-card {
+:is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card) {
   border-left: 1px solid var(--line);
   padding-left: 20px
 }
@@ -1921,7 +1921,7 @@ h1,h2,h3 {
   padding: 0 0 4px;
   min-height: 44px
 }
-.project-content>.project-card {
+:is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card) {
   padding-block: 4px
 }
 .project-notes {
@@ -3200,7 +3200,7 @@ h1,h2,h3 {
 .project-content {
   padding-left: 12px
 }
-.project-content>.project-card {
+:is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card) {
   padding-left: 10px
 }
 .project-actions {
@@ -3708,18 +3708,18 @@ h1,h2,h3 {
  .goal-mode-list .projects-list .project-progress { width: 100px; }
 }
 @media(min-width:851px) {
- .goal-mode-list .project-content>.task-row:before { content: ""; position: absolute; left: -28px; top: 0; width: 16px; height: 27px; border-left: 1px solid var(--line-structure); border-bottom: 1px solid var(--line-structure); border-bottom-left-radius: 7px; pointer-events: none; }
+ .goal-mode-list :is(.project-content>.task-row,.project-content>.sortable-tasks>.sortable-task>.task-row):before { content: ""; position: absolute; left: -28px; top: 0; width: 16px; height: 27px; border-left: 1px solid var(--line-structure); border-bottom: 1px solid var(--line-structure); border-bottom-left-radius: 7px; pointer-events: none; }
  .goal-mode-list .projects-list .task-row>.task-main { gap: 10px; }
 }
 
 /* Sibling projects and tasks share one icon/title origin. Chevron and drag live in the gutter. */
-.goal-mode-list .project-content>.project-card { padding-left: 0; border-left: 0; }
-.goal-mode-list .project-content>.project-card>summary { position: relative; }
-.goal-mode-list .project-content>.project-card>summary>.project-chevron { position: absolute; left: -28px; top: 18px; }
-.goal-mode-list .project-content>.project-card>summary>.lucide-folder { width: 24px; height: 24px; }
-.goal-mode-list .project-content>.project-card>summary>.project-drag-handle { left: -60px; }
+.goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card) { padding-left: 0; border-left: 0; }
+.goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary { position: relative; }
+.goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.project-chevron { position: absolute; left: -28px; top: 18px; }
+.goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.lucide-folder { width: 24px; height: 24px; }
+.goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.project-drag-handle { left: -60px; }
 @media(min-width:851px) {
- .goal-mode-list .project-content>.project-card>.project-content { padding-left: 48px; }
+ .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>.project-content { padding-left: 48px; }
 }
 
 /* Project tree: continuous expanded rails and aligned completion controls. */
@@ -3732,12 +3732,12 @@ h1,h2,h3 {
  .goal-mode-list .project-card[open]>.project-content { position: relative; }
  .goal-mode-list .project-card[open]>.project-content:before { content: ""; position: absolute; left: 20px; top: 0; bottom: 24px; border-left: 1px solid var(--line-structure); pointer-events: none; }
  .goal-mode-list .projects-list>.project-card[open]>.project-content:before { left: 28px; }
- .goal-mode-list .project-content>.task-row:before { border-left: 0; border-bottom-left-radius: 0; top: 50%; height: 0; }
+ .goal-mode-list :is(.project-content>.task-row,.project-content>.sortable-tasks>.sortable-task>.task-row):before { border-left: 0; border-bottom-left-radius: 0; top: 50%; height: 0; }
  .goal-mode-list .project-add-step { position: relative; }
  .goal-mode-list .project-add-step:before { content: ""; position: absolute; left: -28px; top: 50%; width: 16px; border-top: 1px solid var(--line-structure); pointer-events: none; }
  .goal-mode-list .projects-list .task-row>.check-button { margin-right: 12px; }
- .goal-mode-list .project-content>.project-card>summary>.lucide-folder { margin-right: 12px; }
- .goal-mode-list .project-content>.project-card>summary>.project-chevron { background: #fff; }
+ .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.lucide-folder { margin-right: 12px; }
+ .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.project-chevron { background: #fff; }
 }
 
 /* Completed groups own their child indentation; the chevron stays in the gutter. */
@@ -3924,7 +3924,7 @@ h1,h2,h3 {
 .week-focus .project-card>summary strong,.week-focus .weekly-goal>.task-row .task-title{font-size:18px;font-weight:700;line-height:1.5}
 .week-focus .project-card>summary{padding:18px 12px 12px;gap:8px}
 .week-focus .project-content{padding:0 12px 16px 24px}
-.week-focus .project-content>.task-row,.week-focus .weekly-subtasks>.task-row{padding:12px 0;gap:8px;grid-template-columns:28px minmax(0,1fr) auto}
+.week-focus :is(.project-content>.task-row,.project-content>.sortable-tasks>.sortable-task>.task-row),.week-focus :is(.weekly-subtasks>.task-row,.weekly-subtasks>.sortable-tasks>.sortable-task>.task-row){padding:12px 0;gap:8px;grid-template-columns:28px minmax(0,1fr) auto}
 .week-focus .project-content .task-title,.week-focus .weekly-subtasks .task-title{font-size:15px;font-weight:500;line-height:1.55}
 .week-focus .task-main{min-width:0;width:auto}
 .week-focus .task-main .task-title{overflow-wrap:anywhere}
@@ -3976,7 +3976,7 @@ h1,h2,h3 {
 .week-focus .weekly-subtask-heading{padding-bottom:0}
 .week-focus .weekly-goal>.weekly-quick-add{margin-top:0;margin-bottom:4px}
 .week-focus .weekly-subtasks{margin-bottom:8px}
-.week-focus .weekly-subtasks>.task-row{min-height:56px;padding-block:8px}
+.week-focus :is(.weekly-subtasks>.task-row,.weekly-subtasks>.sortable-tasks>.sortable-task>.task-row){min-height:56px;padding-block:8px}
 .week-focus .weekly-goal{padding-bottom:4px}
 .week-focus .project-card>summary{padding-top:12px;padding-bottom:8px}
 /* Keep the selected fill and underline flush with their own tab segment. */
