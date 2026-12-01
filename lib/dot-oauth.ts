@@ -1,5 +1,6 @@
 import { hashKey } from "./api";
 
+export const dotEndpoint = "/api/dot/mcp";
 export const scope = "planner.daily";
 const callback = "https://chatgpt.com/connector_platform_oauth_redirect";
 const clock = () => Math.floor(Date.now() / 1000);
@@ -77,7 +78,7 @@ export async function authorized(request: Request, db: D1Database) {
     .prepare(
       "SELECT 1 FROM dot_authorization WHERE credential=? AND stage='access' AND resource=? AND expires>?",
     )
-    .bind(await hashKey(token), new URL(request.url).origin + "/mcp", clock())
+    .bind(await hashKey(token), new URL(request.url).origin + dotEndpoint, clock())
     .first());
 }
 
@@ -85,12 +86,12 @@ export async function oauth(request: Request, env: Cloudflare.Env) {
   const url = new URL(request.url),
     origin = url.origin,
     path = url.pathname,
-    resource = origin + "/mcp";
+    resource = origin + dotEndpoint;
   if (path.startsWith("/.well-known/") && request.method === "GET") {
     if (
       [
         "/.well-known/oauth-protected-resource",
-        "/.well-known/oauth-protected-resource/mcp",
+        "/.well-known/oauth-protected-resource" + dotEndpoint,
       ].includes(path)
     )
       return json({

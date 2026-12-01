@@ -27,7 +27,7 @@ test("Dot OAuth, six daily tools, shared planner conflicts and revocation", asyn
       .run();
   }
   const origin = "https://planner.example",
-    resource = origin + "/mcp",
+    resource = origin + "/api/dot/mcp",
     key = randomUUID(),
     env = { DB: db, PLANNER_KEY_HASH: await hashKey(key) };
   const send = (path: string, init: RequestInit = {}) =>
@@ -99,7 +99,7 @@ test("Dot OAuth, six daily tools, shared planner conflicts and revocation", asyn
   };
   let token = await grant();
   const rpc = (method: string, params: unknown) =>
-    send("/mcp", {
+    send("/api/dot/mcp", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

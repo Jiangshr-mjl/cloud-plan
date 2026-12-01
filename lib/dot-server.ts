@@ -1,16 +1,17 @@
-import { authorized, json, oauth, scope } from "./dot-oauth";
+import { authorized, dotEndpoint, json, oauth, scope } from "./dot-oauth";
 import { callDotTool, dotTools } from "./dot-tools";
 import { plannerStore } from "./planner-store";
 
 const paths = new Set([
   "/mcp",
+  dotEndpoint,
   "/oauth/manage",
   "/oauth/authorize",
   "/oauth/token",
   "/oauth/register",
   "/.well-known/oauth-authorization-server",
   "/.well-known/oauth-protected-resource",
-  "/.well-known/oauth-protected-resource/mcp",
+  "/.well-known/oauth-protected-resource" + dotEndpoint,
 ]);
 export function isDotPath(path: string) {
   return paths.has(path);
@@ -24,7 +25,7 @@ export async function dotRequest(request: Request, env: Cloudflare.Env) {
       !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
     )
       return json({ error: "HTTPS required" }, 400);
-    if (url.pathname !== "/mcp") return await oauth(request, env);
+    if (url.pathname !== "/mcp" && url.pathname !== dotEndpoint) return await oauth(request, env);
     if (request.method !== "POST")
       return new Response(null, { status: 405, headers: { Allow: "POST" } });
     if (
@@ -85,7 +86,7 @@ export async function dotRequest(request: Request, env: Cloudflare.Env) {
         const challenge =
           'Bearer resource_metadata="' +
           url.origin +
-          '/.well-known/oauth-protected-resource/mcp", scope="' +
+          '/.well-known/oauth-protected-resource' + dotEndpoint + '", scope="' +
           scope +
           '"';
         if (!env.DB || !(await authorized(request, env.DB))) {
