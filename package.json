@@ -13,7 +13,7 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/planner.test.ts",
+    "test": "node --import tsx --test tests/planner.test.ts tests/dot-integration.test.ts",
     "test:browser": "node tests/browser.mjs",
     "preview:ui": "node --import tsx scripts/ui-preview.mjs"
   },
