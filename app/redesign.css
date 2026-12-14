@@ -1895,6 +1895,21 @@ h1,h2,h3 {
   right: 0;
   top: 4px
 }
+.weekly-parent {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere
+}
+.weekly-parent > svg {
+  flex: none;
+  margin-top: 3px
+}
 .week-plan .project-card>summary>strong {
   font-weight: 600
 }

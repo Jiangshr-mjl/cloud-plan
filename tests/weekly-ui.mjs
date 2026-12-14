@@ -10,11 +10,17 @@ try{for(const width of [1360,390,320]){
  const root={id:randomUUID(),kind:'goal',parentId:null,title:'开发垂直速度反演V0算法',notes:'',plannedDate:null,weekDate:weekStart(beijingDate()),dueDate:'2026-12-20',important:true,urgent:false,order:0,completedAt:null,createdAt:now,updatedAt:now,version:0};
  const weekly={...root,id:randomUUID(),kind:'weekly',title:'本周阅读',weekDate:null,plannedDate:weekStart(beijingDate()),dueDate:null};
  const child={...root,id:randomUUID(),kind:'step',parentId:root.id,title:'阅读学习Radenz算法',weekDate:null};
- let state={revision:0,tasks:[root,weekly,child]};
+ const parent={...root,id:randomUUID(),title:'强对流天气研究',weekDate:null};
+ root.parentId=parent.id;
+ let state={revision:0,tasks:[parent,root,weekly,child]};
  await page.route('**/api/planner',async r=>{if(r.request().method()==='POST')state={revision:state.revision+1,tasks:applyOperation(state.tasks,r.request().postDataJSON().operation,state.revision+1)};await r.fulfill({json:state});});
  await page.addInitScript(()=>localStorage.setItem('daylight.access-key','weekly-ui-test-key-000000000000000'));
  await page.goto('http://127.0.0.1:5173');
+ const parentLabel=page.locator('.week-focus .weekly-parent');
+ await parentLabel.waitFor();
+ assert.equal(await parentLabel.innerText(),parent.title);
  await page.locator('.week-focus .project-card>summary').click();
+ assert.ok(await parentLabel.isVisible());
  const input=page.getByRole('textbox',{name:`添加子任务：${root.title}`,exact:true});
  for(const title of ['复现计算流程','检查误差']){await input.fill(title);await input.press('Enter');await page.getByRole('button',{name:`编辑：${title}`,exact:true}).waitFor();assert.equal(await input.inputValue(),'');}
  const winput=page.getByRole('textbox',{name:'添加子任务：本周阅读',exact:true});
