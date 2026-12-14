@@ -37,13 +37,15 @@ try {for(const width of [1360,390]) {
  if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:t.x+t.width/2,y:t.y+20}]});else await page.mouse.move(t.x+t.width/2,t.y+20,{steps:12});
  await page.locator('.matrix-drag-preview').waitFor();
  if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.mouse.up();await page.locator('.matrix-drop-tray').waitFor({state:'hidden'});
- await page.waitForFunction(()=>document.querySelector('.sync-status')?.textContent?.includes('已同步'));
+ await page.getByTitle('立即同步',{exact:true}).click();
+ await page.getByText('已同步',{exact:true}).waitFor();
  assert.equal(await page.locator(".matrix-task-details").count(),0);
  assert.equal(quadrant(state.tasks[1]),0);assert.equal(state.tasks[1].parentId,root.id);
  await page.getByRole('group',{name:'四象限分类筛选'}).getByRole('button',{name:'重要且紧急',exact:true}).click();
  await handle.focus();await page.keyboard.press('Shift+Enter');
  await page.getByRole('complementary',{name:'移动到象限'}).getByRole('button',{name:'不重要不紧急',exact:true}).click();
- await page.waitForFunction(()=>document.querySelector('.sync-status')?.textContent?.includes('已同步'));
+ await page.getByTitle('立即同步',{exact:true}).click();
+ await page.getByText('已同步',{exact:true}).waitFor();
  assert.equal(quadrant(state.tasks[1]),3);assert.equal(state.tasks.length,5);
  await page.getByRole('group',{name:'四象限分类筛选'}).getByRole('button',{name:'全部',exact:true}).click();
  await handle.focus();await page.keyboard.press('Shift+Enter');await page.keyboard.press('Escape');

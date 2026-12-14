@@ -18,11 +18,14 @@ try {
  assert.equal(await page.locator('.project-bubble .project-bubble').count(),1);
  await page.mouse.move(0,0);
  await page.evaluate(()=>document.activeElement?.blur());
+ await page.waitForTimeout(600); // Allow the view entrance transition to finish.
+ const single=await page.locator('section[data-quadrant="0"] .project-bubble').boundingBox();
+ assert.ok(single.height<112 && single.width<320, 'one task should occupy a compact group');
  const moving=page.locator('.matrix-step').last();
  const start=await moving.boundingBox();
  let maxTravel=0;
  for(let i=0;i<7;i++){await page.waitForTimeout(500);const position=await moving.boundingBox();maxTravel=Math.max(maxTravel,Math.hypot(position.x-start.x,position.y-start.y));}
- assert.ok(maxTravel>25,'bubbles travel freely rather than merely wobble');
+ assert.ok(maxTravel<1,'idle tasks should keep their position');
  await page.emulateMedia({reducedMotion:'reduce'});
  const stopped=await moving.getAttribute('style');await page.waitForTimeout(150);
  assert.equal(await moving.getAttribute('style'),stopped);
@@ -34,11 +37,10 @@ try {
        for(const card of cards)for(const a of card.getAnimations()){a.pause();a.currentTime=second*1000;}
        const bounds=board.getBoundingClientRect(),rects=cards.map(c=>c.getBoundingClientRect()),errors=[];
        rects.forEach((r,i)=>{if(r.left<bounds.left||r.right>bounds.right||r.top<bounds.top||r.bottom>bounds.bottom)errors.push(`outside ${i}`);for(let j=0;j<i;j++){const b=rects[j];if(r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)errors.push(`overlap ${i},${j}`);}});
-       if(board.parentElement.classList.contains('project-bubble'))cards.forEach((card,i)=>{
-         const r=rects[i];
-         const points=card.classList.contains('project-bubble')?Array.from({length:24},(_,j)=>[r.x+r.width/2+Math.cos(j*Math.PI/12)*r.width/2,r.y+r.height/2+Math.sin(j*Math.PI/12)*r.height/2]):[[r.left,r.top],[r.right,r.top],[r.left,r.bottom],[r.right,r.bottom]];
-         for(const [x,y] of points)if(((x-bounds.x-bounds.width/2)/(bounds.width/2))**2+((y-bounds.y-bounds.height/2)/(bounds.height/2))**2>1.01)errors.push(`outside ellipse ${i} ${card.dataset.taskId || card.dataset.bubbleId} ${JSON.stringify({r:r.toJSON(),bounds:bounds.toJSON(),x,y})}`);
-       });
+       if(board.parentElement.classList.contains('project-bubble')){
+         const group=board.parentElement.getBoundingClientRect();
+         if(bounds.left<group.left || bounds.right>group.right || bounds.bottom>group.bottom) errors.push('outside group');
+       }
        return errors;
      }),second);
      assert.deepEqual(errors,[]);
@@ -60,6 +62,6 @@ try {
    await page.waitForTimeout(600);await check();
    await page.screenshot({path:`tests/output/spatial-board/${width}.png`,fullPage:true});
    await page.getByRole('group',{name:'四象限分类筛选'}).getByRole('button',{name:'全部',exact:true}).click();
-   console.log(width,'motion envelope, expanded details, resizing and filtering do not overlap');
+   console.log(width,'stable positions, expanded details, resizing and filtering do not overlap');
  }
 } finally {await browser.close();}

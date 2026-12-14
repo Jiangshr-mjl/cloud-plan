@@ -23,7 +23,7 @@ try {
  console.log('Checking habit dismissal');await page.goto(base+'/?screen=habits');
  const dismiss=page.getByRole('button',{name:'收起提醒说明'});await dismiss.focus();await page.keyboard.press('Enter');assert.equal(await page.locator('.habit-notifications').count(),0);
  console.log('Checking quadrant actions');await page.goto(base+'/?screen=quadrants');await page.emulateMedia({reducedMotion:'reduce'});
- const edit=page.getByRole('button',{name:'编辑气泡项目：完成个人作品集',exact:true}).first();await edit.click();console.log('Opened project editor');
+ const edit=page.getByRole('button',{name:'编辑项目：完成个人作品集',exact:true}).first();await edit.click();console.log('Opened project editor');
  await page.getByRole('dialog').waitFor();assert.equal(await page.getByLabel('任务名称',{exact:true}).inputValue(),'完成个人作品集');await page.getByRole('button',{name:'关闭编辑',exact:true}).click();
  const complete=page.locator('.matrix-complete').first();const title=(await complete.getAttribute('aria-label')).replace('完成四象限子任务：','');
  await complete.click();console.log('Completed task',title);await page.getByTitle('立即同步',{exact:true}).click();await page.getByText('已同步',{exact:true}).waitFor();
