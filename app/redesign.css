@@ -2534,22 +2534,6 @@ h1,h2,h3 {
   font-size: 15px;
   font-weight: 500
 }
-.habit-days .done .habit-day-face {
-  background: #3988ff;
-  color: #fff
-}
-.habit-days .today.done .habit-day-face {
-  background: var(--green)
-}
-.habit-actions:has(.primary:disabled) {
-  background: var(--sky);
-  border-radius: 6px;
-  padding: 0 8px;
-  margin-top: 24px
-}
-.habit-actions:has(.primary:disabled)>.primary {
-  background: transparent
-}
 .chart-controls {
   gap: 10px;
   align-items: center
@@ -3824,20 +3808,6 @@ h1,h2,h3 {
   .goal-mode-quadrants .quadrant-heading>span { font-size:13px; }
   .goal-mode-quadrants .matrix-task-name { font-size:14px; }
   .goal-mode-quadrants .bubble-project-menu { height:44px; }
-}
-
-/* Habit page review: align card rhythm with the approved 21-day layout. */
-.view-habits .habit-actions>.primary:disabled>svg { background: var(--green); color: #fff; border-radius: 50%; padding: 3px; width: 24px; height: 24px; }
-.view-habits .habit-actions>.primary>svg { stroke-width: 3; }
-@media(min-width:851px) {
- .view-habits>.page-heading { margin-bottom: 16px; }
- .view-habits .habit-notifications { padding-block: 11px; }
- .view-habits .habit-meta { margin-bottom: 12px; }
- .view-habits .habit-progress { line-height: 1.2; }
- .view-habits .habit-progress>span:first-child { line-height: 1.2; }
- .view-habits .habit-meta>svg { width: 18px; height: 18px; }
- .view-habits .habit-days small { font-size: 12px; }
- .view-habits .habit-actions>.text-button { font-size: 15px; }
 }
 
 /* Work records page review: compact summary and readable date groups. */
