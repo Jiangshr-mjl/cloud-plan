@@ -1,29 +1,29 @@
-/* List view only. Keep column widths independent of the tree indentation. */
+/* List and quadrant views share the header. Keep column widths independent of the tree indentation. */
 .goal-mode-list {
   --progress-col:clamp(145px,16vw,204px);
   --deadline-col:clamp(96px,10vw,128px);
   --action-col:172px;
   --line-structure:#cbd6e5;
 }
-.content.goal-mode-list>.work-status-anchor>.work-status { transform:none; }
-.goal-mode-list .project-heading-group>.page-heading { align-items:center; margin:0 0 18px; }
-.goal-mode-list .page-heading>div { display:block; }
-.goal-mode-list .page-heading h1 { font-size:38px; line-height:1.25; margin:0; }
-.goal-mode-list .heading-count { display:block; font-size:15px; margin:5px 0 0; color:var(--muted); }
-.goal-mode-list .page-heading>.primary { height:44px; min-height:44px; min-width:0; width:auto; padding:0 18px; border-radius:12px; font-size:15px; }
-.goal-mode-list .goal-view-toolbar { border:0; padding:0; background:none; margin-bottom:18px; }
-.goal-mode-list .goal-view-switch { display:flex; gap:2px; border-radius:13px; background:#e9edf3; padding:4px; }
-.goal-mode-list .goal-view-switch button {
+.content:is(.goal-mode-list,.goal-mode-quadrants)>.work-status-anchor>.work-status { transform:none; }
+:is(.goal-mode-list,.goal-mode-quadrants) .project-heading-group>.page-heading { align-items:center; margin:0 0 18px; }
+:is(.goal-mode-list,.goal-mode-quadrants) .page-heading>div { display:block; }
+:is(.goal-mode-list,.goal-mode-quadrants) .page-heading h1 { font-size:38px; line-height:1.25; margin:0; }
+:is(.goal-mode-list,.goal-mode-quadrants) .heading-count { display:block; font-size:15px; margin:5px 0 0; color:var(--muted); }
+:is(.goal-mode-list,.goal-mode-quadrants) .page-heading>.primary { height:44px; min-height:44px; min-width:0; width:auto; padding:0 18px; border-radius:12px; font-size:15px; }
+:is(.goal-mode-list,.goal-mode-quadrants) .goal-view-toolbar { border:0; padding:0; background:none; margin-bottom:18px; }
+:is(.goal-mode-list,.goal-mode-quadrants) .goal-view-switch { display:flex; gap:2px; border-radius:13px; background:#e9edf3; padding:4px; }
+:is(.goal-mode-list,.goal-mode-quadrants) .goal-view-switch button {
   background:none; font-size:15px; gap:8px; border:0; border-radius:10px; min-height:40px; padding:6px 15px;
 }
-.goal-mode-list .goal-view-switch button svg { width:18px; height:18px; }
-.goal-mode-list .goal-view-switch button[aria-pressed=true] { color:var(--ink); font-weight:600; }
-.goal-mode-list .goal-view-switch[data-tracked]::before,
-.goal-mode-list .goal-view-switch:not([data-tracked]) button[aria-pressed=true] {
+:is(.goal-mode-list,.goal-mode-quadrants) .goal-view-switch button svg { width:18px; height:18px; }
+:is(.goal-mode-list,.goal-mode-quadrants) .goal-view-switch button[aria-pressed=true] { color:var(--ink); font-weight:600; }
+:is(.goal-mode-list,.goal-mode-quadrants) .goal-view-switch[data-tracked]::before,
+:is(.goal-mode-list,.goal-mode-quadrants) .goal-view-switch:not([data-tracked]) button[aria-pressed=true] {
   background:white; border:0; border-radius:10px; box-shadow:0 1px 4px #233b5917;
 }
-.goal-mode-list .project-schedule label { font-size:14px; gap:8px; color:var(--muted); }
-.goal-mode-list .project-schedule input { border:1px solid #dce2eb; border-radius:10px; width:152px; min-height:44px; height:44px; font-size:15px; padding-inline:10px; color:var(--ink); }
+:is(.goal-mode-list,.goal-mode-quadrants) .project-schedule label { font-size:14px; gap:8px; color:var(--muted); }
+:is(.goal-mode-list,.goal-mode-quadrants) .project-schedule input { border:1px solid #dce2eb; border-radius:10px; width:152px; min-height:44px; height:44px; font-size:15px; padding-inline:10px; color:var(--ink); }
 .goal-mode-list .projects-list { border-radius:18px; padding:4px 24px 8px; font-variant-numeric:tabular-nums; }
 .goal-mode-list .project-card { padding:6px 0; }
 .goal-mode-list .project-card>summary strong { font-size:17px; line-height:1.5; }
@@ -125,29 +125,29 @@
   .goal-mode-list .projects-list .project-add-step { padding-left:8px; }
 }
 @media(max-width:740px) {
-  .goal-mode-list .goal-view-toolbar { flex-direction:column; align-items:stretch; gap:6px; margin-bottom:10px; }
-  .goal-mode-list .goal-view-switch { width:100%; }
-  .goal-mode-list .goal-view-switch button { flex:1; white-space:nowrap; font-size:13px; padding:4px 0; gap:4px; }
-  .goal-mode-list .project-schedule { align-self:flex-end; }
-  .goal-mode-list .project-schedule label { font-size:13px; }
-  .goal-mode-list .project-schedule input { width:140px; font-size:14px; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .goal-view-toolbar { flex-direction:column; align-items:stretch; gap:6px; margin-bottom:10px; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .goal-view-switch { width:100%; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .goal-view-switch button { flex:1; white-space:nowrap; font-size:13px; padding:4px 0; gap:4px; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .project-schedule { align-self:flex-end; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .project-schedule label { font-size:13px; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .project-schedule input { width:140px; font-size:14px; }
 }
 @media(max-width:640px) {
-  .goal-mode-list .project-heading-group>.page-heading { margin-bottom:14px; }
-  .goal-mode-list .page-heading h1 { font-size:31px; }
-  .goal-mode-list .heading-count { font-size:14px; }
-  .app-shell:has(.goal-mode-list) .sidebar { padding-right:64px; background:#fffffff2; backdrop-filter:blur(16px); }
-  .app-shell:has(.goal-mode-list) .sidebar .nav-item { min-width:0; padding-inline:0; }
-  .goal-mode-list .page-heading>.primary { position:fixed; bottom:calc(15px + env(safe-area-inset-bottom)); right:10px; width:46px; height:46px; padding:0; border-radius:50%; z-index:35; }
-  .goal-mode-list .page-heading>.primary span { display:none; }
-  .goal-mode-list .project-heading-group { transform:none; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .project-heading-group>.page-heading { margin-bottom:14px; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .page-heading h1 { font-size:31px; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .heading-count { font-size:14px; }
+  .app-shell:has(:is(.goal-mode-list,.goal-mode-quadrants)) .sidebar { padding-right:64px; background:#fffffff2; backdrop-filter:blur(16px); }
+  .app-shell:has(:is(.goal-mode-list,.goal-mode-quadrants)) .sidebar .nav-item { min-width:0; padding-inline:0; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .page-heading>.primary { position:fixed; bottom:calc(15px + env(safe-area-inset-bottom)); right:10px; width:46px; height:46px; padding:0; border-radius:50%; z-index:35; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .page-heading>.primary span { display:none; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .project-heading-group { transform:none; }
   .goal-mode-list .projects-list { padding-inline:9px; }
   .goal-mode-list .projects-list .task-title { font-size:15px; }
 }
 @media(max-width:359px) {
-  .goal-mode-list .goal-view-switch button svg { display:none; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .goal-view-switch button svg { display:none; }
   .goal-mode-list .projects-list .project-progress { min-width:12px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .goal-mode-list .goal-view-switch button[aria-pressed=true] { background:white; }
+  :is(.goal-mode-list,.goal-mode-quadrants) .goal-view-switch button[aria-pressed=true] { background:white; }
 }

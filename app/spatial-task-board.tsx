@@ -28,8 +28,8 @@ function BubbleArena({children}: {children: ReactNode}) {
       const next = `${width}|${elements.map(el=>`${el.dataset.bubbleId || el.dataset.taskId}:${el.offsetWidth}:${el.offsetHeight}`).join("|")}`;
       if (!width || signature === next) return;
       signature = next;
-      const gap = nested ? 16 : 32;
-      const inset = nested ? width * .12 : 16;
+      const gap = nested ? 14 : 26;
+      const inset = nested ? width * .1 : 16;
       const rows: typeof bodies[] = [];
       let row: typeof bodies = [], used = 0;
       for(const el of elements){
@@ -79,8 +79,10 @@ function BubbleArena({children}: {children: ReactNode}) {
           const oldX=b.x,oldY=b.y;
           const speed=1+.3*Math.sin(time/4700+b.phase);
           b.x+=b.vx*dt*speed;b.y+=b.vy*dt*speed;
-          if(b.x<16 || b.x+b.w>width-16){b.x=Math.max(16,Math.min(b.x,width-16-b.w));b.vx*=-1;}
-          if(b.y<16 || b.y+b.h>height-16){b.y=Math.max(16,Math.min(b.y,height-16-b.h));b.vy*=-1;}
+          // Keep both edges reachable when the free space is smaller than the normal inset.
+          const dx=Math.min(16,(width-b.w)/2), dy=Math.min(10,(height-b.h)/2);
+          if(b.x<dx || b.x+b.w>width-dx){b.x=Math.max(dx,Math.min(b.x,width-dx-b.w));b.vx*=-1;}
+          if(b.y<dy || b.y+b.h>height-dy){b.y=Math.max(dy,Math.min(b.y,height-dy-b.h));b.vy*=-1;}
           const outsideEllipse = nested && outline(b).some(([px,py])=>Math.pow((px-width/2)/(width/2),2)+Math.pow((py-height/2)/(height/2),2)>1);
           if(outsideEllipse || bodies.some(other=>other!==b && overlaps(b,other))){b.x=oldX;b.y=oldY;b.vx*=-1;b.vy*=-1;}
           b.el.style.transform=`translate3d(${b.x}px,${b.y}px,0)`;
