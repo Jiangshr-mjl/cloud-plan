@@ -90,6 +90,10 @@ export default function Planner() {
   function changeGoalView(value: "quadrants" | "list" | "timeline") { setGoalView(value); try { localStorage.setItem(GOAL_VIEW_STORAGE, value); } catch {} }
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState<Draft | null>(null);
+  const initialDraft = useRef<Draft | null>(null);
+  const [entry, setEntry] = useState<{title:string; date:string; notes:string; due:string; expanded:boolean; originalDate:string} | null>(null);
+  const entryInput = useRef<HTMLInputElement>(null);
+  const entryDirty = !!entry && !!(entry.title || entry.notes || entry.due || entry.date !== entry.originalDate);
   const [draftRevision, setDraftRevision] = useState(0);
   const [rollDate, setRollDate] = useState(beijingDate());
   const [importData, setImportData] = useState<ReturnType<typeof backupSchema.parse> | null>(null);
@@ -130,7 +134,7 @@ export default function Planner() {
     } catch (e) {
       if (seq !== generation.current) return;
       const err = e as ApiError; setError(err.message);
-      if (err.status === 401) { setAccessKey(""); setSnapshot(null); try { localStorage.removeItem(KEY_STORAGE); } catch {} }
+      if (err.status === 401) { setAccessKey(""); setEntry(null); setSnapshot(null); try { localStorage.removeItem(KEY_STORAGE); } catch {} }
     }
   }, [accessKey, api]);
   useEffect(() => { if (accessKey) void Promise.resolve().then(() => refresh()); }, [accessKey, refresh]);
@@ -140,9 +144,9 @@ export default function Planner() {
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); };
   }, [refresh, error]);
   useEffect(() => {
-    const handler = (e: BeforeUnloadEvent) => { if (draft || quickQueue.current) { e.preventDefault(); e.returnValue = ""; } };
+    const handler = (e: BeforeUnloadEvent) => { if (entryDirty || draft || quickQueue.current) { e.preventDefault(); e.returnValue = ""; } };
     window.addEventListener("beforeunload", handler); return () => window.removeEventListener("beforeunload", handler);
-  }, [draft]);
+  }, [draft, entryDirty]);
   useEffect(() => () => quickQueue.current?.dispose(), []);
   useEffect(() => { if (draft && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal(); }, [draft]);
   async function unlock(e: FormEvent) {
@@ -175,12 +179,35 @@ export default function Planner() {
     if (enqueueDaily(operation)) after?.();
   }
 
+  function beginDraft(next: Draft) {
+    initialDraft.current = next;
+    setDraft(next);
+  }
+  function openEntry() {
+    if (entry) { entryInput.current?.focus(); return; }
+    setEntry({title:"", notes:"", date:selectedDate, originalDate:selectedDate, due:"", expanded:false});
+  }
+  function cancelEntry() {
+    if (!entryDirty || window.confirm("舍弃未保存的任务？")) setEntry(null);
+  }
+  function submitEntry(again: boolean) {
+    if (!entry || !entry.title.trim() || !entry.date || dailyBlocked) return;
+    const saved = enqueueDaily({type:"create",task:{
+      id:crypto.randomUUID(), kind:"daily", parentId:null, title:entry.title.trim(), notes:entry.notes,
+      plannedDate:entry.date, dueDate:entry.due || null, important:QUADRANTS[1].important, urgent:QUADRANTS[1].urgent,
+      order:Math.min(1000000, Math.max(0, ...tasks.map(t => t.order)) + 1)
+    }});
+    if (!saved) return;
+    setSelectedDate(entry.date);
+    setEntry(again ? {...entry, title:"", notes:"", due:"", originalDate:entry.date, expanded:false} : null);
+    if (again) requestAnimationFrame(() => entryInput.current?.scrollIntoView({block:"nearest"}));
+  }
   function newTask(kind: Task["kind"] = "daily", parentId: string | null = null, q = 1) {
     if ((quickQueue.current && error) || (inFlight.current && !quickQueue.current)) { setNotice("请先处理尚未保存的操作。"); return; }
     setDraftRevision(snapshot?.revision ?? 0);
-    setDraft({ id: crypto.randomUUID(), kind, parentId, title: "", notes: "", plannedDate: kind === "weekly" ? weekStart(selectedDate) : kind === "daily" ? selectedDate : "", dueDate: kind === "step" ? tasks.find(t => t.id === parentId && t.kind === "goal")?.dueDate ?? "" : "", important: QUADRANTS[q].important, urgent: QUADRANTS[q].urgent, order: Math.min(1000000, Math.max(0, ...tasks.map(t => t.order)) + 1), isNew: true });
+    beginDraft({ id: crypto.randomUUID(), kind, parentId, title: "", notes: "", plannedDate: kind === "weekly" ? weekStart(selectedDate) : kind === "daily" ? selectedDate : "", dueDate: kind === "step" ? tasks.find(t => t.id === parentId && t.kind === "goal")?.dueDate ?? "" : "", important: QUADRANTS[q].important, urgent: QUADRANTS[q].urgent, order: Math.min(1000000, Math.max(0, ...tasks.map(t => t.order)) + 1), isNew: true });
   }
-  function edit(task: Task) { if ((quickQueue.current && error)) return; setDraftRevision(snapshot?.revision ?? 0); setDraft({ ...task, plannedDate: task.plannedDate ?? "", dueDate: task.dueDate ?? "", isNew: false }); }
+  function edit(task: Task) { if ((quickQueue.current && error)) return; setDraftRevision(snapshot?.revision ?? 0); beginDraft({ ...task, plannedDate: task.plannedDate ?? "", dueDate: task.dueDate ?? "", isNew: false }); }
   function dismissDraft() {
     const dialog = dialogRef.current;
     dialog?.close();
@@ -190,7 +217,7 @@ export default function Planner() {
     void Promise.allSettled(exits.map(animation => animation.finished)).then(() =>
       setDraft(current => current === draft ? null : current));
   }
-  function closeDraft() { if ((busy && !quickQueue.current) || !window.confirm("关闭编辑？尚未保存的输入将被舍弃。")) return; dismissDraft(); if (!quickQueue.current) { setError(""); setConflict(false); } }
+  function closeDraft() { if ((busy && !quickQueue.current) || (JSON.stringify(draft) !== JSON.stringify(initialDraft.current) && !window.confirm("关闭编辑？尚未保存的输入将被舍弃。"))) return; dismissDraft(); if (!quickQueue.current) { setError(""); setConflict(false); } }
   function saveDraft(e: FormEvent) {
     e.preventDefault(); if (!draft) return;
     const values = { title: draft.title.trim(), notes: draft.notes, plannedDate: draft.kind === "weekly" ? weekStart(draft.plannedDate) : draft.plannedDate || null, dueDate: draft.dueDate || null, important: draft.important, urgent: draft.urgent };
@@ -227,7 +254,7 @@ export default function Planner() {
   function forgetKey() {
     if (!window.confirm("忘记这台设备上的密钥？云端任务不受影响，下次需要重新输入密钥。")) return;
     if (quickQueue.current) return;
-    ++generation.current; try { localStorage.removeItem(KEY_STORAGE); } catch {} setAccessKey(""); setSnapshot(null); setDraft(null); setImportData(null); setError(""); setNotice(""); setView("daily");
+    ++generation.current; try { localStorage.removeItem(KEY_STORAGE); } catch {} setAccessKey(""); setEntry(null); setSnapshot(null); setDraft(null); setImportData(null); setError(""); setNotice(""); setView("daily");
   }
   const allDaily = sorted(tasks.filter(t => isDailyTask(t) && t.plannedDate === selectedDate));
   const daily = allDaily.filter(t => !t.completedAt);
@@ -445,11 +472,48 @@ export default function Planner() {
     <aside className="sidebar"><a className="brand" href="#" onClick={e => { e.preventDefault(); setView("daily"); }}><span className="brand-icon"><Image unoptimized src="/brand.svg?v=5" width={36} height={36} alt="" /></span><span>Cloud Plan</span></a><div className="space-label">我的计划空间</div><nav ref={navigation} aria-label="主导航">{([{ id: "daily", text: "每日计划", icon: CalendarDays }, { id: "goals", text: "项目管理", icon: Grid2X2 }, { id: "habits", text: "21天习惯", icon: Sprout }, { id: "history", text: "工作记录", icon: History }, { id: "settings", text: "设置", icon: Settings }] as const).map(item => <button className={`nav-item ${view === item.id ? "active" : ""}`} key={item.id} aria-label={item.id === "habits" ? "21天习惯养成" : item.id === "settings" ? "设置与备份" : item.text} title={item.id === "habits" && habitReminders > 0 ? `${habitReminders} 个习惯待打卡` : undefined} aria-describedby={item.id === "habits" && habitReminders > 0 ? "habit-reminder-status" : undefined} aria-current={view === item.id ? "page" : undefined} onClick={() => setView(item.id)}><span className="nav-icon"><item.icon size={19} />{item.id === "habits" && habitReminders > 0 && <span className="habit-reminder-dot" aria-hidden="true"/>}</span><span>{item.text}</span>{item.id === "daily" && <small>{tasks.filter(t => isDailyTask(t) && t.plannedDate === today && !t.completedAt).length}</small>}</button>)}</nav><span id="habit-reminder-status" className="sr-only" role="status">{habitReminders > 0 ? `${habitReminders} 个习惯已到提醒时间，今日尚未打卡` : ""}</span><div className="sidebar-bottom"><div className="private-space"><span><LockKeyhole size={15} /></span><div>我的私人计划</div></div></div></aside>
     <main className="main-panel"><header className="topbar"><span><span className="breadcrumb">Cloud Plan</span><ChevronRight size={13} />{{ daily: "每日计划", goals: "项目管理", habits: "21天习惯养成", history: "工作记录", settings: "设置与备份" }[view]}</span><button className={`sync-status ${error ? "sync-error" : ""}`} onClick={() => { if (quickQueue.current) void quickQueue.current.flush(); else void refresh(true); }} disabled={busy || !!error && queueCount > 0} title={queueCount ? "立即同步" : "刷新云端数据"}>{busy ? <LoaderCircle size={14} className="spin" /> : <Cloud size={14} />}<span>{busy ? "正在保存…" : error ? "连接异常" : queueCount ? <>待同步<span className="sync-delay">停止修改 30 秒后保存</span></> : "已同步"}</span><span className="status-dot" /></button></header>
       <div ref={content} className={`content view-${view} ${view === "goals" ? `goal-mode-${goalView}` : ""}`}>{queueCount > 0 && busy && <div className="notice" role="status">正在同步 {queueCount} 项操作，可继续修改计划。</div>}{errorBanner()}{notice && <div className="notice" role="status">{notice}<button className="icon-button" onClick={() => setNotice("")} aria-label="关闭提示"><X size={13} /></button></div>}
-        <WorkTime accessKey={accessKey} visible={view === "history"} open={() => setView("history")}>{view === "history" && <CompletionChart tasks={tasks} today={today} selected={historyDate} onSelect={setHistoryDate} kind={historyKind} onKindChange={setHistoryKind} />}</WorkTime><Habits onReminderChange={setHabitReminders} tasks={tasks} revision={snapshot.revision} disabled={disabled} visible={view === "habits"} open={() => setView("habits")} save={mutate} remove={remove} />{view === "daily" && <><div className="page-heading"><div className="daily-heading-copy"><p>{selectedDate.slice(0,4)}年{shortDate(selectedDate)} · {new Date(`${selectedDate}T12:00:00+08:00`).toLocaleDateString("zh-CN",{weekday:"long",timeZone:"Asia/Shanghai"})}</p><div><h1>{selectedDate === today ? "今天的计划" : "这一天的计划"}</h1><span>{daily.length} 项待办</span></div></div><button className="primary" onClick={() => newTask()} disabled={dailyBlocked}><Plus size={18} />添加任务</button></div>
-<section className="week-calendar"><div className="calendar-heading"><span>{shortDate(currentWeek)} — {shortDate(weekEnd)}</span><div className="date-nav"><button className="icon-button" aria-label="前一天" onClick={() => setSelectedDate(shiftDate(selectedDate, -1))}><ChevronRight className="flip" size={17} /></button><label className="date-input"><CalendarDays size={15} /><input type="date" aria-label="计划日期" min="1900-01-01" max="2200-12-31" value={selectedDate} onChange={e => e.target.value && setSelectedDate(e.target.value)} /></label><button className="icon-button" aria-label="后一天" onClick={() => setSelectedDate(shiftDate(selectedDate, 1))}><ChevronRight size={17} /></button><button className="today-button" onClick={() => setSelectedDate(today)}>今天</button></div><div className="week-actions"><button className="icon-button" aria-label="上一周" onClick={() => setSelectedDate(shiftDate(selectedDate, -7))}><ChevronRight className="flip" size={17}/></button><button className="today-button" onClick={() => setSelectedDate(today)}>本周</button><button className="icon-button" aria-label="下一周" onClick={() => setSelectedDate(shiftDate(selectedDate, 7))}><ChevronRight size={17}/></button></div></div>            <div ref={calendar} className="week-strip" aria-label="整周每日安排">{Array.from({ length: 7 }, (_, i) => { const date = shiftDate(currentWeek, i); const items = sorted(weekDaily.filter(t => t.plannedDate === date)); const unfinished = items.filter(t => !t.completedAt); return <button key={date} data-plan-date={date} className={`${date === selectedDate ? "selected" : ""} ${dropDate === date ? "date-drop-target" : ""}`} aria-pressed={date === selectedDate} aria-label={`查看 ${date} 的每日计划`} onClick={() => setSelectedDate(date)}><span className="week-day">{["周一", "周二", "周三", "周四", "周五", "周六", "周日"][i]}{date === today && <b>今天</b>}</span><strong>{Number(date.slice(8))}</strong><span className="week-count"><i className={`calendar-count-dot ${unfinished.length ? "has-open" : ""}`}/>{items.length} 项</span><span className="week-preview">{unfinished[0]?.title ?? (items.length ? "全部完成 ✓" : "暂无安排")}</span></button>; })}</div></section><div className="daily-workspace"><div className="daily-layout"><section className="task-card"><div className="list-heading"><h2>今日清单</h2><span>{dailyDone} / {allDaily.length} 已完成</span></div><div className="daily-progress" role="progressbar" aria-label="每日完成进度" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><span style={{transform:`scaleX(${percent/100})`}}/></div>
-          {daily.length ? <div className="task-list">{<SortableTasks items={daily} label="每日任务排序" disabled={dailyBlocked} onReorder={ids => enqueueDaily({type:"reorder",ids})} render={t => row(t,daily,false,false,true)}/> }</div> : <div className="empty-state"><span className="empty-icon"><ListTodo size={30} /></span><h3>{allDaily.length ? "这一天的待办已全部完成" : "留一点空间，给今天"}</h3>{allDaily.length > 0 && <button className="text-button" onClick={() => setView("history")}>查看工作记录 <ArrowRight size={14} /></button>}<button className="secondary" onClick={() => newTask()} disabled={disabled}><Plus size={16} />写下第一件事</button></div>}<button className="add-line" onClick={() => newTask()} disabled={disabled}><Plus size={16} />添加任务</button><details className="completed-subtasks daily-completed"><summary><ChevronRight size={16}/>已完成 · {dailyDone}</summary>{allDaily.filter(t => t.completedAt).map(t => row(t,undefined,true))}</details><DailyHabits tasks={tasks} date={selectedDate} today={today} disabled={disabled} save={mutate}/></section>
+        <WorkTime accessKey={accessKey} visible={view === "history"} open={() => setView("history")}>{view === "history" && <CompletionChart tasks={tasks} today={today} selected={historyDate} onSelect={setHistoryDate} kind={historyKind} onKindChange={setHistoryKind} />}</WorkTime><Habits onReminderChange={setHabitReminders} tasks={tasks} revision={snapshot.revision} disabled={disabled} visible={view === "habits"} open={() => setView("habits")} save={mutate} remove={remove} />{view === "daily" && <><div className="page-heading"><div className="daily-heading-copy">
+          <h1>{selectedDate === today ? "今天" : selectedDate === shiftDate(today,1) ? "明天" : selectedDate === shiftDate(today,-1) ? "昨天" : new Date(selectedDate+"T12:00:00+08:00").toLocaleDateString("zh-CN",{weekday:"long",timeZone:"Asia/Shanghai"})}</h1>
+          <div className="date-nav">
+            <label className="daily-date">{selectedDate.slice(0,4)!==today.slice(0,4) && selectedDate.slice(0,4)+"年"}{shortDate(selectedDate)} · {daily.length} 项待办 <ChevronDown size={15}/>
+              <input type="date" aria-label="计划日期" min="1900-01-01" max="2200-12-31" value={selectedDate} onChange={e => e.target.value && setSelectedDate(e.target.value)} />
+            </label>
+            {selectedDate!==today && <button className="text-button" onClick={()=>setSelectedDate(today)}>今天</button>}
+            <div className="mobile-weeks"><button className="icon-button" aria-label="上一周" onClick={() => setSelectedDate(shiftDate(selectedDate, -7))}><ChevronRight className="flip" size={17}/></button><button className="icon-button" aria-label="下一周" onClick={() => setSelectedDate(shiftDate(selectedDate, 7))}><ChevronRight size={17}/></button></div>
+          </div>
+        </div>
+        <button className="primary daily-add" aria-label="添加任务" onClick={openEntry} disabled={dailyBlocked}><Plus size={20} /><span>添加任务</span></button></div>
+        <section className="week-calendar">
+          <button className="icon-button" aria-label="上一周" onClick={() => setSelectedDate(shiftDate(selectedDate, -7))}><ChevronRight className="flip" size={17}/></button>
+          <div ref={calendar} className="week-strip" aria-label="整周每日安排">{Array.from({ length: 7 }, (_, i) => { const date = shiftDate(currentWeek, i); const unfinished = weekDaily.filter(t => t.plannedDate === date && !t.completedAt); return <button key={date} data-plan-date={date} className={`${date === selectedDate ? "selected" : ""} ${dropDate === date ? "date-drop-target" : ""}`} aria-pressed={date === selectedDate} aria-describedby={"count-"+date} aria-label={`查看 ${date} 的每日计划`} onClick={() => setSelectedDate(date)}><span className="week-day">{"一二三四五六日"[i]}</span><strong>{Number(date.slice(8))}</strong>
+              <span className="sr-only" id={"count-"+date}>{unfinished.length} 项待办</span><span className="day-indicator" title={unfinished.length+" 项待办"}>{unfinished.length>0 && <i/>}</span></button>; })}</div>
+          <button className="icon-button" aria-label="下一周" onClick={() => setSelectedDate(shiftDate(selectedDate, 7))}><ChevronRight size={17}/></button>
+        </section>
+        <div className="daily-workspace"><div className="daily-layout"><section className="task-card"><div className="list-heading"><h2>待办事项</h2><div className="daily-progress" role="progressbar" aria-label="每日完成进度" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><span style={{transform:`scaleX(${percent/100})`}}/></div><span>{dailyDone} / {allDaily.length} 已完成</span></div><div className="daily-paper">
+          {daily.length ? <div className="task-list">{<SortableTasks items={daily} label="每日任务排序" disabled={dailyBlocked} onReorder={ids => enqueueDaily({type:"reorder",ids})} render={t => row(t,daily,false,false,true)}/> }</div> : <div className="empty-state"><span className="empty-icon"><ListTodo size={30} /></span><h3>{allDaily.length ? "这一天的待办已全部完成" : "留一点空间，给今天"}</h3>{allDaily.length > 0 && <button className="text-button" onClick={() => setView("history")}>查看工作记录 <ArrowRight size={14} /></button>}</div>}
+          {entry ? <form className="daily-entry" onSubmit={e=>{e.preventDefault();submitEntry(false)}} onKeyDown={e=>{
+            if(e.key==="Escape" && !e.nativeEvent.isComposing){e.preventDefault();cancelEntry()}
+          }}>
+            <input ref={entryInput} autoFocus aria-label="任务名称" placeholder="要做什么？" required maxLength={160}
+              value={entry.title} onChange={e=>setEntry({...entry,title:e.target.value})}
+              onKeyDown={e=>{if(e.key==="Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode!==229){
+                e.preventDefault();if(e.currentTarget.form?.reportValidity())submitEntry(true);
+              }}}/>
+            {entry.expanded && <div className="entry-fields">
+              <label>备注<textarea rows={2} maxLength={10000} value={entry.notes} onChange={e=>setEntry({...entry,notes:e.target.value})}/></label>
+              <label>计划日期<input type="date" min="1900-01-01" max="2200-12-31" required value={entry.date} onChange={e=>setEntry({...entry,date:e.target.value})}/></label>
+              <label>截止日期<input type="date" min="1900-01-01" max="2200-12-31" value={entry.due} onChange={e=>setEntry({...entry,due:e.target.value})}/></label>
+            </div>}
+            <div className="entry-actions">
+              <button type="button" className="text-button" aria-expanded={entry.expanded} onClick={()=>setEntry({...entry,expanded:!entry.expanded})}><CalendarDays size={16}/>{entry.date===selectedDate?"详情":entry.date||"选择日期"}</button>
+              <button type="button" className="text-button" onClick={cancelEntry}>取消</button>
+              <button className="primary" type="submit" disabled={dailyBlocked||!entry.title.trim()||!entry.date}>保存任务</button>
+            </div>
+          </form> : <button className="add-line" onClick={openEntry} disabled={disabled}><Plus size={18}/>添加任务</button>}
+          </div>
+          <details className="completed-subtasks daily-completed"><summary><ChevronRight size={16}/>已完成 · {dailyDone}</summary>{allDaily.filter(t => t.completedAt).map(t => row(t,undefined,true))}</details></section>
 </div>
-          <section className="week-plan" aria-label="周计划">
+          <div className="daily-side"><section className="week-plan" aria-label="周计划">
 <div className="week-heading"><h2>本周重点</h2><button className="icon-button" aria-label="添加本周重点" onClick={() => newTask("weekly")} disabled={disabled}><Plus size={20}/></button></div>
             <div className="week-focus">{weeklyOpen.length ? weeklyOpen.map(t => {
               if (t.kind !== "goal") return weeklyCard(t);
@@ -457,7 +521,7 @@ export default function Planner() {
               return projectCard(t, undefined, parent);
             }) : <p className="week-empty">{weekly.length ? "这一周的重点已全部完成。" : "暂无本周重点"}</p>}{weekly.length > 0 && <span className="week-completion">已完成 {weekly.length - weeklyOpen.length} / {weekly.length} 项重点</span>}</div>
 
-          <button className="text-button" onClick={() => setView("goals")}>查看全部项目 <ArrowRight size={16}/></button></section><details className="overdue-panel"><summary><span><History size={17} />往日未完成 <b>{overdue.length}</b></span><span className="summary-hint"><ChevronDown size={16} /></span></summary><div className="overdue-content">{overdue.length ? <><div className="roll-controls"><span>把这些事项安排到</span><input type="date" aria-label="批量顺延日期" min="1900-01-01" max="2200-12-31" value={rollDate} onChange={e => setRollDate(e.target.value)} /><button className="secondary small" disabled={disabled || !rollDate} onClick={() => void mutate({ type: "schedule", ids: overdue.map(t => t.id), date: rollDate })}>全部顺延</button><button className="text-button" disabled={disabled} onClick={() => void mutate({ type: "schedule", ids: overdue.map(t => t.id), date: today })}>全部移至今天</button></div>{overdue.map(t => row(t, undefined, true))}</> : <p className="muted">暂无往日未完成任务</p>}</div></details></div></>}
+          <button className="text-button" onClick={() => setView("goals")}>查看全部项目 <ArrowRight size={16}/></button></section><DailyHabits tasks={tasks} date={selectedDate} today={today} disabled={disabled} save={mutate}/></div><details className="overdue-panel"><summary><span><History size={17} />往日未完成 <b>{overdue.length}</b></span><span className="summary-hint"><ChevronDown size={16} /></span></summary><div className="overdue-content">{overdue.length ? <><div className="roll-controls"><span>把这些事项安排到</span><input type="date" aria-label="批量顺延日期" min="1900-01-01" max="2200-12-31" value={rollDate} onChange={e => setRollDate(e.target.value)} /><button className="secondary small" disabled={disabled || !rollDate} onClick={() => void mutate({ type: "schedule", ids: overdue.map(t => t.id), date: rollDate })}>全部顺延</button><button className="text-button" disabled={disabled} onClick={() => void mutate({ type: "schedule", ids: overdue.map(t => t.id), date: today })}>全部移至今天</button></div>{overdue.map(t => row(t, undefined, true))}</> : <p className="muted">暂无往日未完成任务</p>}</div></details></div></>}
         {view === "goals" && <><div className="project-heading-group"><div className="page-heading"><div><h1>项目管理</h1><span className="heading-count">{tasks.filter(t=>t.kind === "goal" && !t.parentId && !t.completedAt).length} 个进行中项目</span></div><button className="primary" disabled={disabled} onClick={() => newTask("goal")}><Plus size={18}/>新建项目</button></div><div className="goal-view-toolbar"><div ref={tabs} className="goal-view-switch"><button aria-pressed={goalView === "list"} onClick={() => changeGoalView("list")}><ListTodo size={21} aria-hidden="true"/>项目列表</button><button aria-pressed={goalView === "quadrants"} onClick={() => changeGoalView("quadrants")}><Grid2X2 size={21} aria-hidden="true"/>子任务四象限</button><button aria-pressed={goalView === "timeline"} onClick={() => changeGoalView("timeline")}><CalendarDays size={21} aria-hidden="true"/>时间轴</button></div><div className="project-schedule"><label><CalendarDays size={18}/>安排日期 <input type="date" aria-label="项目安排日期" value={selectedDate} onChange={e => e.target.value && setSelectedDate(e.target.value)}/></label></div></div></div>
         {goalView === "list" ? <section className="projects-list" aria-label="项目列表"><div className="project-table-heading" aria-hidden="true"><span>项目 / 子任务</span><span>进度</span><span>截止日期</span><span>操作</span></div>{sorted(tasks.filter(t => t.kind === "goal" && !t.parentId && !t.completedAt)).map(t => projectCard(t))}{!tasks.some(t => t.kind === "goal" && !t.parentId && !t.completedAt) && <p className="project-empty">暂无进行中的项目。新建项目开始安排，已完成项目可在工作记录中查看。</p>}</section> : goalView === "timeline" ? projectTimeline() : <div className={`priority-matrix ${quadrantFilter !== null ? "filtered-matrix" : ""}`}><div className="quadrant-filter" role="group" aria-label="四象限分类筛选"><button aria-pressed={quadrantFilter === null} onClick={() => setQuadrantFilter(null)}>全部</button>{QUADRANTS.map((q,i) => <button key={q.color} aria-pressed={quadrantFilter === i} onClick={() => setQuadrantFilter(i)}>{q.title}</button>)}</div><div className="quadrant-grid"><div className="board-axes" aria-hidden="true"><span className="board-vertical"/><span className="board-horizontal"/><span className="board-importance">重要程度</span><span className="board-urgency">紧急程度</span></div>{QUADRANTS.map((q,i) => quadrantFilter !== null && quadrantFilter !== i ? null : <section key={q.color} data-quadrant={i} aria-label={q.title} className={`quadrant ${q.color} ${dropQuadrant === i ? "drop-target" : ""}`}><div className="quadrant-heading"><h2><i className="quadrant-dot"/>{q.title}</h2><span>{tasks.filter(t => t.kind === "step" && !t.completedAt && quadrant(t) === i).length} 项</span></div><SpatialTaskBoard tasks={tasks} onEditProject={edit}>{!tasks.some(t => t.kind === "step" && !t.completedAt && quadrant(t) === i) && <p className="matrix-empty">暂无子任务</p>}{sorted(tasks.filter(t => t.kind === "step" && !t.completedAt && quadrant(t) === i)).map(t => <div key={t.id} data-task-id={t.id} style={taskDriftStyle(t.id)} className={`matrix-step ${draggingId === t.id ? "matrix-card-dragging" : ""} ${matrixDetails === t.id ? "matrix-card-expanded" : ""}`}><button className="matrix-complete" disabled={disabled} aria-label={`完成四象限子任务：${t.title}`} title="完成子任务" onClick={()=>toggle(t)}><span/></button><button className="matrix-task-name" disabled={disabled} aria-label={`任务详情：${t.title}`} aria-expanded={matrixDetails === t.id} onClick={() => {if(suppressMatrixClick.current){suppressMatrixClick.current=false;return;}setMatrixDetails(matrixDetails === t.id ? null : t.id);}} onPointerDown={e=>startMatrixPress(e,t)} onPointerMove={moveMatrixPress} onPointerUp={endMatrixPress} onPointerCancel={()=>{suppressMatrixClick.current=true;cancelDrag();}} onLostPointerCapture={cancelDrag} onContextMenu={e=>e.preventDefault()} onKeyDown={e=>{if(e.key === "Escape")cancelDrag();if(e.key === "Enter" && e.shiftKey){e.preventDefault();setMatrixTask(t.id);}}} title="单击查看；鼠标按住拖动，触屏长按拖动；Shift+Enter 选择象限"><span>{t.title}</span>{t.dueDate && <small><CalendarDays size={13}/>{t.dueDate.slice(5).replace("-","/")}</small>}</button>{matrixDetails === t.id && <div className="matrix-task-details">{row(t,undefined,true,true)}</div>}</div>)}</SpatialTaskBoard></section>)}</div></div>}</>}
         {view === "history" && <section className="records-panel"><div className="page-heading"><div><h2 className="records-section-title">完成记录</h2></div><label className="history-filter">完成日期<input type="date" aria-label="完成日期筛选" value={historyDate.length === 10 ? historyDate : ""} onChange={e => setHistoryDate(e.target.value)} />{historyDate && <button className="text-button" onClick={() => setHistoryDate("")}>全部</button>}</label></div><label className="history-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label="搜索已完成任务" placeholder="搜索已完成任务名称…" value={historySearch} onChange={e => setHistorySearch(e.target.value)} /></label>

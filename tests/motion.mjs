@@ -26,7 +26,14 @@ try {
       await settle();
       const delta = await page.locator(selector).evaluate(track => {
         const button = track.querySelector('[aria-current="page"], [aria-pressed="true"]');
-        const marker = new DOMMatrix(getComputedStyle(track, "::before").transform);
+        const style = getComputedStyle(track, "::before");
+        const marker = new DOMMatrix(style.transform);
+        if (track.classList.contains("week-strip")) {
+          const number = button.querySelector("strong").getBoundingClientRect();
+          const origin = track.getBoundingClientRect();
+          return Math.max(Math.abs(origin.x + parseFloat(style.left) + marker.e - number.x),
+            Math.abs(origin.y + parseFloat(style.top) - number.y), Math.abs(parseFloat(style.width) - number.width));
+        }
         return Math.max(Math.abs(marker.e - button.offsetLeft), Math.abs(marker.a * 100 - button.offsetWidth));
       });
       assert.ok(delta < 1, selector + " marker missed the active button");
@@ -52,7 +59,11 @@ try {
     const add = page.locator(".page-heading .primary");
     await add.click();
     await page.keyboard.press("Escape");
-    await add.click();
+    await page.locator(".daily-entry").waitFor({ state: "detached" });
+    const edit = page.locator(".task-list .task-main").first();
+    await edit.click();
+    await page.keyboard.press("Escape");
+    await edit.click();
     await page.getByRole("dialog").waitFor();
     await page.getByLabel("任务名称", { exact: true }).fill("快速重新打开");
     await settle();

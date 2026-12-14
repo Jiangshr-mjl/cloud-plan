@@ -13,6 +13,14 @@ export function useSelectionTrack<T extends HTMLElement>(selection: string | nul
     const active = track?.querySelector<HTMLElement>(':scope > [aria-current="page"], :scope > [aria-pressed="true"]');
     if (!track || !active || !window.ResizeObserver) return;
     const place = () => {
+      const circle = active.querySelector<HTMLElement>(":scope > strong");
+      if (circle) {
+        const { left, top, width } = circle.getBoundingClientRect();
+        const origin = track.getBoundingClientRect();
+        track.style.setProperty("--circle-x", left - origin.left + "px");
+        track.style.setProperty("--circle-y", top - origin.top + "px");
+        track.style.setProperty("--circle-size", width + "px");
+      }
       track.style.setProperty("--mark-x", active.offsetLeft + "px");
       track.style.setProperty("--mark-y", active.offsetTop + "px");
       track.style.setProperty("--mark-height", active.offsetHeight + "px");
@@ -106,7 +114,8 @@ export function useCompletionMotion() {
     if (!group || group.querySelector(".sort-active")) return;
     const rows = group.querySelectorAll<HTMLElement>(
       ":scope > :is(.add-line, .completed-subtasks, .daily-habits), " +
-      ":scope > .sortable-tasks > .sortable-task, :scope > .task-list > .sortable-tasks > .sortable-task"
+      ":scope > .sortable-tasks > .sortable-task, :scope > .daily-paper > :is(.add-line,.daily-entry), " +
+      ":scope > .daily-paper > .task-list > .sortable-tasks > .sortable-task"
     );
     for (const row of rows) {
       const rect = row.getBoundingClientRect();
