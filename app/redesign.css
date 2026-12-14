@@ -1493,15 +1493,6 @@ h1,h2,h3 {
   color: var(--muted);
   margin-bottom: 12px
 }
-.history-actions {
-  display: flex;
-  margin-left: auto;
-  gap: 12px;
-  white-space: nowrap
-}
-.history-actions .text-button {
-  font-size: 14px
-}
 .history-view-switch {
   width: fit-content;
   margin-bottom: 16px

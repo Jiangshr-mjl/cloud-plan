@@ -16,15 +16,19 @@ try {for(const width of [1360,390]) {
   await page.addInitScript(()=>localStorage.setItem('daylight.access-key','history-projects-key-000000000000'));
   await page.goto('http://127.0.0.1:5173');
   await page.getByRole('navigation').getByRole('button',{name:'工作记录',exact:true}).click();
-  const expand = page.getByRole('button',{name:'一键展开',exact:true});
-  const collapse = page.getByRole('button',{name:'一键折叠',exact:true});
+  const expand = page.getByRole('button',{name:'全部展开',exact:true});
+  const collapse = page.getByRole('button',{name:'全部收起',exact:true});
+  assert.equal(await page.locator('.history-disclosure').count(),1);
   async function checkGroups() {
     await expand.click();
+    assert.equal(await collapse.count(),1);
+    assert.equal(await expand.count(),0);
     assert.equal(await page.locator('.history-group:not([open])').count(),0);
     assert.equal(await page.locator('.history-card details[open]:not(.history-group)').count(),0);
     assert.equal(await page.locator('.history-card .task-title:visible').count(),3);
     await page.locator('.records-panel').screenshot({path:'tests/output/history-'+width+'-'+await page.locator('.history-view-switch [aria-pressed=true]').innerText()+'.png'});
-    await collapse.click();
+    await collapse.press('Enter');
+    assert.equal(await expand.count(),1);
     assert.equal(await page.locator('.history-group[open]').count(),0);
   }
   const dateGroup=page.locator('[data-history-date="2026-10-30"]');
@@ -36,8 +40,10 @@ try {for(const width of [1360,390]) {
   assert.equal(await dateGroup.getAttribute('open'),null);
   await dateGroup.locator(':scope > summary').click();
   assert.equal(await dateGroup.getByRole('button',{name:'取消完成：已完成设计',exact:true}).isVisible(),true);
+  assert.equal(await collapse.count(),1);
   await dateGroup.locator(':scope > summary').focus();
   await page.keyboard.press('Enter');
+  assert.equal(await expand.count(),1);
   assert.equal(await dateGroup.getAttribute('open'),null);
   await page.locator('.history-view-switch').getByRole('button',{name:'项目',exact:true}).click();
   assert.equal(await page.locator('.history-project-group').count(),3);

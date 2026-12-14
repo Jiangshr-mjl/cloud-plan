@@ -76,6 +76,18 @@
 .view-history .history-view-switch[data-tracked]::before,.view-history .history-view-switch:not([data-tracked]) button[aria-pressed=true] { background:white; border:0; border-radius:9px; box-shadow:0 1px 4px #233b5917; }
 .view-history .records-panel>.history-selection { grid-area:status; margin:0; padding:0 0 6px; gap:2px 10px; min-height:38px; border-bottom:1px solid var(--line); }
 .view-history .history-selection .text-button { font-size:14px; min-height:36px; }
+/* Native details remain the source of truth, including keyboard and filter changes. */
+.history-disclosure {
+  display:inline-flex; align-items:center; margin-left:auto; min-height:44px;
+  padding:0 6px; border-radius:9px; color:var(--muted); font-size:13px;
+  font-weight:500; white-space:nowrap; background:transparent;
+}
+.history-disclosure span { display:inline-flex; align-items:center; gap:4px; }
+.history-disclosure .expand-groups,
+.records-panel:has(.history-group:not([open])) .collapse-groups { display:none; }
+.records-panel:has(.history-group:not([open])) .expand-groups { display:inline-flex; }
+.history-disclosure:is(:hover,:focus-visible) { background:var(--bg); color:var(--ink); }
+.history-disclosure:active { background:var(--sky); color:var(--green); }
 .view-history .records-panel>.history-card { grid-area:list; padding:0; margin:0; min-width:0; }
 .view-history .records-panel .history-group>summary.history-day { gap:9px; min-height:46px; border:0; }
 .view-history .records-panel .history-month>summary.history-day>h2 { font-size:18px; font-weight:650; }
@@ -124,7 +136,6 @@
   .view-history .work-days summary { padding:8px 0 2px; }
   .view-history .records-panel { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"title switch" "search search" "filter filter" "status status" "list list"; }
   .view-history .history-filter input { flex:1; min-width:0; }
-  .view-history .history-actions { margin-left:0; }
   .view-history .records-panel .history-card { --history-indent:6px; }
   .view-history .records-panel .history-project-group>div { padding-left:2px; }
 }
