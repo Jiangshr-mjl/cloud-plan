@@ -17,6 +17,7 @@ export const taskSchema = z.object({
   weekDate: dateSchema.nullable().optional(),
   important: z.boolean(),
   urgent: z.boolean(),
+  manualQuadrant: z.literal(true).optional(),
   order: z.number().int().nonnegative().max(1000000),
   completedAt: z.string().datetime().nullable(),
   createdAt: z.string().datetime(),
@@ -49,10 +50,10 @@ export const backupSchema = z.object({
   format: z.literal("daylight-planner"), schemaVersion: z.literal(1),
   exportedAt: z.string().datetime(), timezone: z.literal("Asia/Shanghai"), tasks: tasksSchema,
 }).strict();
-const editableSchema = taskSchema.pick({ title: true, notes: true, plannedDate: true, dueDate: true, focusDate: true, important: true, urgent: true, habit: true, weekDate: true }).partial().strict();
+const editableSchema = taskSchema.pick({ title: true, notes: true, plannedDate: true, dueDate: true, focusDate: true, important: true, urgent: true, manualQuadrant: true, habit: true, weekDate: true }).partial().strict();
 export const operationSchema = z.discriminatedUnion("type", [
   z.object({type:z.literal("moveProject"),id:z.string().uuid(),parentId:z.string().uuid().nullable()}).strict(),
-  z.object({ type: z.literal("create"), task: taskSchema.omit({ createdAt: true, updatedAt: true, completedAt: true, version: true }) }).strict(),
+  z.object({ type: z.literal("create"), task: taskSchema.omit({ manualQuadrant: true, createdAt: true, updatedAt: true, completedAt: true, version: true }) }).strict(),
   z.object({ type: z.literal("edit"), id: z.string().uuid(), changes: editableSchema }).strict(),
   z.object({ type: z.literal("complete"), id: z.string().uuid(), done: z.boolean(), confirmIncomplete: z.boolean().optional() }).strict(),
   z.object({type:z.literal("habitCheck"),id:z.string().uuid(),date:dateSchema,done:z.boolean()}).strict(),
@@ -83,7 +84,11 @@ export function applyOperation(tasks: Task[], op: Operation, revision: number, n
       if (next.some(t => t.id === op.task.id)) throw new Error("任务已存在，请刷新核对，避免重复添加");
       next.push({ ...op.task, completedAt: null, createdAt: now, updatedAt: now, version: revision });
       break;
-    case "edit": { const task = find(op.id); if(op.changes.habit && JSON.stringify(op.changes.habit.checks)!==JSON.stringify(task.habit?.checks)) throw new Error("请通过打卡按钮修改记录"); if(task.kind === "habit" && task.habit?.checks.length && op.changes.plannedDate && op.changes.plannedDate!==task.plannedDate) throw new Error("已有打卡的习惯不能修改开始日期"); Object.assign(task, op.changes); touch(task);
+    case "edit": { const task = find(op.id); if(op.changes.habit && JSON.stringify(op.changes.habit.checks)!==JSON.stringify(task.habit?.checks)) throw new Error("请通过打卡按钮修改记录"); if(task.kind === "habit" && task.habit?.checks.length && op.changes.plannedDate && op.changes.plannedDate!==task.plannedDate) throw new Error("已有打卡的习惯不能修改开始日期");
+      const deadlineChanged = op.changes.dueDate !== undefined && op.changes.dueDate !== task.dueDate;
+      Object.assign(task, op.changes);
+      if (deadlineChanged || task.urgent || task.kind !== "step") delete task.manualQuadrant;
+      touch(task);
       if (task.kind === "goal" && op.changes.dueDate) {
         const children = new Map<string, Task[]>();
         for (const child of next) {
@@ -99,7 +104,7 @@ export function applyOperation(tasks: Task[], op: Operation, revision: number, n
           visited.add(parent.id);
           for (const child of children.get(parent.id) ?? []) {
             if (!child.dueDate || child.dueDate > parent.dueDate) {
-              child.dueDate = parent.dueDate; touch(child);
+              child.dueDate = parent.dueDate; delete child.manualQuadrant; touch(child);
             }
             if (child.kind === "goal") projects.push(child);
           }
@@ -157,7 +162,7 @@ export function promoteUrgency(tasks: Task[], revision: number, now = new Date()
         }
       }
     }
-    if ((task.kind !== "goal" && task.kind !== "step") || task.completedAt || task.urgent || !task.dueDate) return task;
+    if ((task.kind !== "goal" && task.kind !== "step") || task.completedAt || task.urgent || task.manualQuadrant || !task.dueDate) return task;
     const days = (Date.parse(task.dueDate) - Date.parse(today)) / 86400000;
     if (days > (task.important ? 7 : 3)) return task;
     changed = true;

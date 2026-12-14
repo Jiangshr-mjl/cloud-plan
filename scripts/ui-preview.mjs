@@ -2,8 +2,8 @@
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {tasks,day} from './ui-preview-fixtures.mjs';
-import {applyOperation} from '../lib/planner.ts';
-const root=new URL('../',import.meta.url),port=5174;
+import {applyOperation,promoteUrgency} from '../lib/planner.ts';
+const root=new URL('../',import.meta.url),port=Number(process.env.UI_PREVIEW_PORT || 5174);
 let state={revision:1,tasks:structuredClone(tasks)};
 const screens=['daily','list','quadrants','timeline','habits','history','settings','welcome'];
 const images=['01-daily','02-project-list','03-quadrants','04-timeline','05-habits','06-work-records','07-settings','08-welcome'];
@@ -12,7 +12,7 @@ http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://127.0.0.1:'+port);
  if(req.headers.host!==`127.0.0.1:${port}`&&req.headers.host!==`localhost:${port}`){res.writeHead(403);res.end();return;}
  if(url.pathname==='/api/planner'){
-  if(req.method==='POST'){let raw='';for await(const c of req){raw+=c;if(raw.length>2e6)throw Error('request too large');}const body=JSON.parse(raw);if(body.revision!==state.revision)return json(res,{error:'数据版本已改变，请重新载入'},409);state={revision:state.revision+1,tasks:applyOperation(state.tasks,body.operation,state.revision+1)};}
+  if(req.method==='POST'){let raw='';for await(const c of req){raw+=c;if(raw.length>2e6)throw Error('request too large');}const body=JSON.parse(raw);if(body.revision!==state.revision)return json(res,{error:'数据版本已改变，请重新载入'},409);state={revision:state.revision+1,tasks:promoteUrgency(applyOperation(state.tasks,body.operation,state.revision+1),state.revision+1)};}
   return json(res,state);
  }
  if(url.pathname==='/api/work-time')return json(res,{days:Array.from({length:7},(_,i)=>({day:day(-i),seconds:[9600,14400,10800,7200,12600,5400,9000][i]}))});

@@ -48,6 +48,30 @@ try {
     assert.equal(moved.important,true);
     assert.equal(moved.parentId,original.parentId);
     assert.equal(moved.dueDate,original.dueDate);
+    // The lower right was covered by the old mouse tray. This task is due tomorrow.
+    const due = tasks.find(t=>t.title==="预约设备检修");
+    const late = page.locator(`[data-task-id="${due.id}"] .matrix-task-name`);
+    if (width > 740) {
+      const from = await late.boundingBox();
+      const to = await page.locator('section[data-quadrant="3"]').boundingBox();
+      await page.mouse.move(from.x+from.width/2,from.y+20);
+      await page.mouse.down();
+      await page.mouse.move(to.x+60,to.y+to.height*.65,{steps:12});
+      await page.locator('section[data-quadrant="3"].drop-target').waitFor();
+      await page.mouse.up();
+    } else {
+      await late.press("Shift+Enter");
+      await page.locator('.matrix-drop-options [data-quadrant="3"]').click();
+    }
+    const destination = page.locator(`section[data-quadrant="3"] [data-task-id="${due.id}"]`);
+    await destination.waitFor();
+    await page.getByTitle("立即同步",{exact:true}).click();
+    await page.getByText("已同步",{exact:true}).waitFor();
+    assert.equal(state.tasks.find(t=>t.id===due.id).urgent,false);
+    await page.reload();
+    await page.getByRole("navigation").getByRole("button",{name:"项目管理"}).click();
+    await page.getByRole("button",{name:"子任务四象限"}).click();
+    await destination.waitFor();
     await page.close();
     console.log(width,"nested title, quadrant change, saved association passed");
   }

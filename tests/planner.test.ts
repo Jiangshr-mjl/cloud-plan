@@ -318,3 +318,34 @@ test("项目移动保留后代与计划，拒绝循环和非项目目标", () =>
  assert.throws(()=>applyOperation(items,{type:"moveProject",id:a.id,parentId:child.id},3,now));
  assert.equal(applyOperation(moved,{type:"moveProject",id:a.id,parentId:null},3,now)[0].parentId,null);
 });
+
+test("手动切换象限在同步和重读后保留，修改截止日期后恢复自动紧急判断", async () => {
+  const store = memory(), hash = await hashKey(key);
+  const goal = task({ kind: "goal", plannedDate: null, dueDate: null });
+  const step = task({ kind: "step", parentId: goal.id, dueDate: beijingDate(), urgent: true });
+  await store.write(0, { revision: 1, tasks: [goal, step] });
+  const edit = async (revision: number, changes: Partial<Task>) => {
+    const response = await handlePlanner(req({ revision, operation: { type: "edit", id: step.id, changes } }), hash, store);
+    assert.equal(response.status, 200);
+    assert.equal((await handlePlanner(req(), hash, store)).status, 200);
+    return (await store.read()).tasks[1];
+  };
+  assert.equal((await edit(1, { important: true, urgent: false, manualQuadrant: true })).urgent, false);
+  assert.equal((await edit(2, { dueDate: step.dueDate, notes: "保持分类" })).urgent, false);
+  const updated = await edit(3, { dueDate: "2000-01-01" });
+  assert.equal(updated.manualQuadrant, undefined);
+  assert.equal(updated.urgent, true);
+  assert.equal(updated.parentId, goal.id);
+});
+
+test("上级项目收紧截止日期时，仅实际改期的子任务恢复自动判断", () => {
+  const goal = task({ kind: "goal", dueDate: null, plannedDate: null });
+  const a = task({ kind: "step", parentId: goal.id, manualQuadrant: true, dueDate: "2026-10-30" });
+  const b = task({ kind: "step", parentId: goal.id, manualQuadrant: true, dueDate: "2026-10-20" });
+  const changed = applyOperation([goal,a,b], { type: "edit", id: goal.id, changes: { dueDate: "2026-10-21" } }, 2, now);
+  const result = promoteUrgency(changed, 2, now);
+  assert.equal(result[1].urgent, true);
+  assert.equal(result[1].manualQuadrant, undefined);
+  assert.equal(result[2].urgent, false);
+  assert.equal(result[2].manualQuadrant, true);
+});

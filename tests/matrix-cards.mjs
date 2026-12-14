@@ -31,7 +31,8 @@ try {for(const width of [1360,390]) {
  const cdp=width===390?await page.context().newCDPSession(page):null;
  if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+20}]});
  else {await page.mouse.move(box.x+box.width/2,box.y+20);await page.mouse.down();}
- await page.locator('.matrix-drop-tray').waitFor();
+ if(cdp) await page.locator('.matrix-drop-tray').waitFor();
+ else assert.equal(await page.locator('.matrix-drop-tray').count(),0);
  const target=page.locator(width===1360?'.quadrant[data-quadrant="0"] .quadrant-heading':'.matrix-drop-options [data-quadrant="0"]');
  await target.waitFor();const t=await target.boundingBox();
  if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:t.x+t.width/2,y:t.y+20}]});else await page.mouse.move(t.x+t.width/2,t.y+20,{steps:12});

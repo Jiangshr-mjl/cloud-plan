@@ -3810,6 +3810,7 @@ h1,h2,h3 {
 }
 .goal-mode-quadrants .quadrant-filter button:hover { background:var(--bg); color:var(--ink); }
 .goal-mode-quadrants .quadrant-filter button[aria-pressed=true] { background:var(--sky); color:#105ac2; }
+.goal-mode-quadrants .quadrant-filter button.drop-target { background:var(--green); color:white; }
 .goal-mode-quadrants .quadrant-filter button:focus-visible { outline-offset:-2px; }
 .quadrant-filter .quadrant-dot { width:8px; height:8px; }
 .quadrant-dot.sage { background:#ffb000; }
