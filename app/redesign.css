@@ -896,7 +896,7 @@ h1,h2,h3 {
   font-size: 19px;
   font-weight: 700
 }
-.timeline-group>header>span,.timeline-kind {
+.timeline-group>header>span {
   font-size: 12px;
   color: var(--muted)
 }
@@ -909,16 +909,6 @@ h1,h2,h3 {
 .timeline-entry {
   position: relative;
   padding-top: 12px
-}
-.timeline-entry:before {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  background: var(--green);
-  width: 12px;
-  height: 12px;
-  left: -51px;
-  top: 34px
 }
 .timeline-entry>.task-row {
   padding: 16px 0
@@ -2064,9 +2054,6 @@ h1,h2,h3 {
   padding-top: 12px;
   padding: 6px 0 0
 }
-.project-timeline .timeline-kind {
-  margin-bottom: 4px
-}
 .habit-card {
   display: flex;
   flex-direction: column;
@@ -2515,17 +2502,6 @@ h1,h2,h3 {
   margin-top: 2px;
   font-size: 14px
 }
-.timeline-entry>.timeline-kind {
-  display: inline-block;
-  background: var(--sky);
-  color: var(--green);
-  padding: 2px 6px;
-  border-radius: 3px;
-  font-size: 12px;
-  position: absolute;
-  left: -170px;
-  top: 68px
-}
 .project-timeline .task-row .task-meta .due {
   display: none
 }
@@ -2668,9 +2644,6 @@ h1,h2,h3 {
 }
 .unlock-arrow {
   order: 2
-}
-.goal-mode-timeline>.work-status-anchor>.work-status .work-timer {
-  display: none
 }
 .goal-mode-timeline .goal-view-toolbar {
   background: transparent;
@@ -3287,9 +3260,6 @@ h1,h2,h3 {
   margin-left: 4px;
   padding: 0 0 12px 20px
 }
-.timeline-entry:before {
-  left: -27px
-}
 .quadrant-filter {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
@@ -3614,9 +3584,6 @@ h1,h2,h3 {
   right: 4px;
   top: 4px
 }
-.timeline-entry>.timeline-kind {
-  position: static
-}
 .project-bubble-title>svg {
   width: 18px;
   height: 18px
@@ -3857,50 +3824,6 @@ h1,h2,h3 {
   .goal-mode-quadrants .quadrant-heading>span { font-size:13px; }
   .goal-mode-quadrants .matrix-task-name { font-size:14px; }
   .goal-mode-quadrants .bubble-project-menu { height:44px; }
-}
-
-/* Timeline page review: date rail, heading actions and project rows. */
-.goal-mode-timeline .task-title { font-size: 17px; font-weight: 600; }
-.goal-mode-timeline .check-button { margin-top: 0; }
-.goal-mode-timeline .timeline-weekday { font-size: 14px; }
-.goal-mode-timeline .timeline-kind { font-size: 13px; }
-@media(min-width:851px) {
- .goal-mode-timeline .project-heading-group>.page-heading { margin-bottom: 16px; }
- .goal-mode-timeline .project-heading-group { position: relative; }
- .goal-mode-timeline .project-schedule { position: absolute; top: 2px; right: 170px; }
- .goal-mode-timeline .goal-view-toolbar { background: transparent; }
- .goal-mode-timeline .timeline-group { grid-template-columns: 112px minmax(0,1fr); }
- .goal-mode-timeline .timeline-items { padding-left: 68px; }
- .goal-mode-timeline .timeline-entry:before { left: -75px; }
- .goal-mode-timeline .timeline-entry>.timeline-kind { left: -176px; }
- .goal-mode-timeline .task-row>.check-button { margin-right: 16px; }
- .goal-mode-timeline .project-card { position: relative; }
- .goal-mode-timeline .project-card>summary { display: grid; grid-template-columns: 25px minmax(0,1fr) 150px; gap: 6px 28px; padding-right: 44px; }
- .goal-mode-timeline .project-card>summary>.project-chevron { position: absolute; left: -28px; top: 23px; }
- .goal-mode-timeline .project-card>summary>.lucide-folder { grid-column: 1; grid-row: 1; }
- .goal-mode-timeline .project-card>summary>strong { grid-column: 2; grid-row: 1; font-size: 19px; }
- .goal-mode-timeline .project-completion { grid-column: 2; grid-row: 2; width: auto; }
- .goal-mode-timeline .project-deadline { grid-column: 3; grid-row: 1; }
- .goal-mode-timeline .project-content { position: static; padding-left: 48px; }
- .goal-mode-timeline .project-actions { min-height: 0; padding: 0; }
- .goal-mode-timeline .project-settings { position: static; }
- .goal-mode-timeline .project-settings>summary { position: absolute; right: 0; top: 12px; }
- .goal-mode-timeline .project-settings[open] { padding: 12px 0; }
-}
-
-/* Timeline deadlines use the same type scale and right-anchored column at every depth. */
-.goal-mode-timeline .project-timeline .row-deadline .due,.goal-mode-timeline .project-timeline .project-deadline .due { display: inline-flex; align-items: center; gap: 8px; padding: 0; font-family: inherit; font-size: 17px; font-weight: 500; line-height: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.goal-mode-timeline .project-timeline .due>svg { width: 19px; height: 19px; }
-@media(min-width:851px) {
- .goal-mode-timeline { --timeline-deadline-width: clamp(130px,calc(100vw - 1140px),300px); }
- .goal-mode-timeline .project-timeline .row-deadline,.goal-mode-timeline .project-timeline .project-deadline { width: var(--timeline-deadline-width); padding: 0; margin-left: 0; }
- .goal-mode-timeline .project-card>summary { grid-template-columns: 25px minmax(0,1fr) var(--timeline-deadline-width); padding-right: 218px; }
- .goal-mode-timeline .task-row>.task-options { width: 44px; flex-shrink: 0; }
- .goal-mode-timeline .task-row>.schedule-step { width: 150px; flex-shrink: 0; }
-}
-@media(max-width:850px) {
- .goal-mode-timeline .project-timeline .row-deadline .due,.goal-mode-timeline .project-timeline .project-deadline .due { font-size: 14px; line-height: 22px; }
- .goal-mode-timeline .project-timeline .due>svg { width: 16px; height: 16px; }
 }
 
 /* Habit page review: align card rhythm with the approved 21-day layout. */
