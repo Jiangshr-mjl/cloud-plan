@@ -1,12 +1,12 @@
-/* Daily view only. Project, history and habit pages share the underlying controls. */
-body:has(.view-daily), .app-shell:has(.view-daily) {
+/* The daily and project list views share a palette, content width and timer. */
+body:has(:is(.view-daily,.goal-mode-list)), .app-shell:has(:is(.view-daily,.goal-mode-list)) {
   --bg:#f7f8fa;
   --ink:#172033;
   --muted:#5d6a80;
   --line:#e6e9ef;
   background:var(--bg);
 }
-.content.view-daily { max-width:calc(1140px + 11.3vw); margin-inline:auto; }
+.content:is(.view-daily,.goal-mode-list) { max-width:calc(1140px + 11.3vw); margin-inline:auto; }
 .view-daily .page-heading { align-items:center; margin-bottom:20px; }
 .view-daily .daily-heading-copy h1 { font-size:38px; line-height:1.25; margin:0; }
 .view-daily .daily-heading-copy .date-nav { display:flex; align-items:center; gap:10px; height:auto; flex-wrap:wrap; }
@@ -15,15 +15,15 @@ body:has(.view-daily), .app-shell:has(.view-daily) {
 .daily-date input::-webkit-calendar-picker-indicator { position:absolute; inset:0; width:100%; height:100%; cursor:pointer; }
 .daily-date:focus-within { outline:2px solid var(--green); outline-offset:2px; }
 .view-daily .page-heading .daily-add { min-height:44px; height:44px; width:auto; min-width:0; padding:0 18px; border-radius:12px; font-size:15px; }
-.view-daily .work-status-anchor { position:relative; height:0; }
-.content.view-daily>.work-status-anchor>.work-status { position:absolute; right:160px; top:16px; z-index:3; margin:0; }
-.view-daily .work-timer { border:none; background:transparent; padding:0; gap:0; min-height:44px; }
-.view-daily .work-timer-readout { gap:8px; min-height:44px; color:var(--muted); }
-.view-daily .work-timer-icon { display:block; width:18px; height:18px; }
-.view-daily .work-timer-readout span { display:none; }
-.view-daily .work-timer-readout strong { font-size:18px; font-variant-numeric:tabular-nums; }
-.view-daily .work-timer-toggle { width:44px; height:44px; border:0; color:var(--muted); background:none; }
-.view-daily .work-timer-toggle:hover { color:var(--green); background:var(--sky); }
+:is(.view-daily,.goal-mode-list) .work-status-anchor { position:relative; height:0; }
+.content:is(.view-daily,.goal-mode-list)>.work-status-anchor>.work-status { position:absolute; right:160px; top:16px; z-index:3; margin:0; }
+:is(.view-daily,.goal-mode-list) .work-timer { border:none; background:transparent; padding:0; gap:0; min-height:44px; }
+:is(.view-daily,.goal-mode-list) .work-timer-readout { gap:8px; min-height:44px; color:var(--muted); }
+:is(.view-daily,.goal-mode-list) .work-timer-icon { display:block; width:18px; height:18px; }
+:is(.view-daily,.goal-mode-list) .work-timer-readout span { display:none; }
+:is(.view-daily,.goal-mode-list) .work-timer-readout strong { font-size:18px; font-variant-numeric:tabular-nums; }
+:is(.view-daily,.goal-mode-list) .work-timer-toggle { width:44px; height:44px; border:0; color:var(--muted); background:none; }
+:is(.view-daily,.goal-mode-list) .work-timer-toggle:hover { color:var(--green); background:var(--sky); }
 .view-daily .week-calendar {
   display:flex; align-items:center; padding:8px 10px;
   border:1px solid var(--line); border-radius:18px; margin-bottom:28px; gap:0;
@@ -117,10 +117,10 @@ body:has(.view-daily), .app-shell:has(.view-daily) {
   .view-daily .daily-heading-copy h1 { font-size:31px; }
   .view-daily .page-heading { margin-bottom:8px; }
   .daily-date { font-size:14px; }
-  .content.view-daily>.work-status-anchor>.work-status { right:0; top:0; }
-  .view-daily .work-timer-readout strong { font-size:16px; }
-  .view-daily .work-status-anchor:has(.work-timer-error) { height:auto; }
-  .content.view-daily>.work-status-anchor>.work-status:has(.work-timer-error) { position:static; max-width:100%; }
+  .content:is(.view-daily,.goal-mode-list)>.work-status-anchor>.work-status { right:0; top:0; }
+  :is(.view-daily,.goal-mode-list) .work-timer-readout strong { font-size:16px; }
+  :is(.view-daily,.goal-mode-list) .work-status-anchor:has(.work-timer-error) { height:auto; }
+  .content:is(.view-daily,.goal-mode-list)>.work-status-anchor>.work-status:has(.work-timer-error) { position:static; max-width:100%; }
   .view-daily .week-calendar { padding:0; margin-bottom:12px; border:0; background:none; }
   .view-daily .week-calendar>.icon-button { display:none; }
   .view-daily .week-strip strong { font-size:17px; width:32px; height:32px; }

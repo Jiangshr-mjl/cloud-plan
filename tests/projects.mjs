@@ -12,5 +12,12 @@ await page.getByRole('navigation').getByRole('button',{name:'项目管理'}).cli
 assert.deepEqual(await page.locator('.project-completion-percent').allTextContents(),['100%','100%']);assert.equal(await page.locator('.completed-subtasks').getAttribute('open'),null);assert.equal(await page.getByRole('button',{name:'取消完成：绘制页面',exact:true}).isVisible(),false);
 await page.locator('.completed-subtasks>summary').click();await page.getByRole('button',{name:'取消完成：绘制页面',exact:true}).waitFor();
 await page.locator('.project-settings>summary').first().click();await page.getByRole('button',{name:'完成项目',exact:true}).first().click();await page.locator('.projects-list .project-card').waitFor({state:'hidden'});
-await page.getByRole('navigation').getByRole('button',{name:'工作记录'}).click();await page.locator('.history-group>summary').first().click();const archived=page.locator('.history-card .project-card').first();await archived.waitFor();assert.equal(await archived.getAttribute('open'),null);await archived.locator(':scope > summary').click();await archived.locator('.project-settings>summary').first().click();await archived.getByRole('button',{name:'重新打开项目',exact:true}).click();await page.getByRole('navigation').getByRole('button',{name:'项目管理'}).click();await page.locator('summary').filter({hasText:'测试项目'}).waitFor();
+await page.getByRole('navigation').getByRole('button',{name:'工作记录'}).click();
+await page.locator('.history-view-switch').getByRole('button',{name:'项目',exact:true}).click();
+const archived=page.locator('[data-history-project="'+state.tasks[0].id+'"]');
+await archived.waitFor();
+assert.equal(await archived.getAttribute('open'),null);
+await archived.locator(':scope > summary').click();
+await archived.getByRole('button',{name:'取消完成：测试项目',exact:true}).click();
+await page.getByRole('navigation').getByRole('button',{name:'项目管理'}).click();await page.locator('summary').filter({hasText:'测试项目'}).waitFor();
 assert.deepEqual(errors,[]);await page.close();console.log(width,'project hierarchy, daily schedule, weekly link, matrix passed');}}finally{await browser.close();}

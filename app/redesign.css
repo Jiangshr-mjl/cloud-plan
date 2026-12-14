@@ -3757,7 +3757,7 @@ h1,h2,h3 {
 /* Sibling projects and tasks share one icon/title origin. Chevron and drag live in the gutter. */
 .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card) { padding-left: 0; border-left: 0; }
 .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary { position: relative; }
-.goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.project-chevron { position: absolute; left: -28px; top: 18px; }
+@media(min-width:851px) { .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.project-chevron { position: absolute; left: -28px; top: 18px; } }
 .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.lucide-folder { width: 24px; height: 24px; }
 .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.project-drag-handle { left: -60px; }
 @media(min-width:851px) {
