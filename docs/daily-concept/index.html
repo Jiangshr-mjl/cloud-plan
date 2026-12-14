@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Plan · 每日计划交互稿</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#0866ff;--line:#e6e9ef;--ink:#172033;--muted:#5d6a80;--soft:#f3f8ff}
+body{margin:0;background:#f7f8fa;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,input,textarea{color:inherit;font:inherit;caret-color:var(--blue)}
+button{background:none;border:none;cursor:pointer;padding:0;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;transition:background .16s,transform .16s}
+button:hover{background:var(--soft);color:var(--blue)}
+button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid #639bff;outline-offset:2px}
+::selection{background:#cee2ff}
+svg{width:20px;height:20px;flex:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+[hidden]{display:none!important}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{width:min(1140px,89%);margin:auto}
+.bar,.brand,nav,.head,.tools,.group,.heading,.line,.week,.footer,.project summary,.habit{display:flex;align-items:center}
+.bar{height:68px;gap:65px}
+.brand{font-size:21px;font-weight:700;gap:10px;letter-spacing:-.6px}
+.brand img{width:38px}
+nav{gap:36px;color:var(--muted);font-size:15px;height:100%}
+nav span{display:flex;align-items:center;position:relative;height:100%}
+nav span:first-child{color:var(--blue);font-weight:600}
+nav span:first-child:after{content:'';position:absolute;inset:auto 0 0;height:3px;background:currentColor;border-radius:3px}
+nav svg,nav span:last-child{display:none}
+.bar>button{margin-left:auto;color:var(--muted);font-size:14px;padding:0 8px}
+.head,.heading,.footer{justify-content:space-between}
+.head{margin:34px 0 20px}
+h1,h2,p{margin:0}
+h1{font-size:38px;line-height:1.25;letter-spacing:-1px}
+h2{font-size:21px;letter-spacing:-.3px}
+small,.muted,.sub,.footer{color:var(--muted);font-size:14px;font-weight:400}
+#dateLabel{font-size:15px;color:var(--muted);min-height:32px}
+#dateLabel svg{width:15px}
+.tools{gap:24px}
+#timer{font-weight:600;font-size:18px;gap:10px}
+#timer svg{color:var(--muted);width:18px}
+.primary{background:var(--blue);color:white;padding:0 19px;font-size:15px;font-weight:600;border-radius:12px}
+.primary:hover{background:#0057dc;color:white}
+.week{border:1px solid var(--line);border-radius:18px;background:white;padding:8px 10px;margin-bottom:30px}
+.week>button{color:var(--muted)}
+#days{display:grid;grid-template-columns:repeat(7,1fr);flex:1}
+.day{flex-direction:column;gap:0;font-size:13px;color:var(--muted);position:relative;padding:1px 0 11px}
+.day b{display:grid;place-items:center;width:36px;height:36px;font-size:19px;color:var(--ink);font-weight:600}
+.day[aria-pressed=true] b{background:var(--blue);color:white;border-radius:50%}
+.day[aria-pressed=true]{color:var(--blue)}
+.day i{position:absolute;bottom:3px;width:5px;height:5px;background:#86a7dc;border-radius:50%}
+.day[aria-pressed=true] i{background:var(--blue)}
+.columns{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(290px,1fr);gap:46px}
+.heading{margin:0 2px 13px;min-height:34px}
+.group{gap:12px}
+meter{width:88px;height:5px;border:0;background:#dfe5ee;border-radius:4px}
+meter::-webkit-meter-bar{background:#dfe5ee;border:0;height:5px}
+meter::-webkit-meter-optimum-value{background:var(--blue);border-radius:4px}
+.paper{background:white;border-radius:18px;border:1px solid var(--line);overflow:hidden}
+.line{padding:10px 13px;min-height:70px;position:relative}
+.line:after,.habit:after{content:'';position:absolute;bottom:0;left:61px;right:20px;height:1px;background:var(--line)}
+.check:before{content:'';width:21px;height:21px;border-radius:50%;border:1.6px solid #a7b5c7}
+.check:hover:before{border-color:var(--blue)}
+.done .check:before,.checked:before,.leaving .check:before{content:'✓';font-weight:700;color:white;background:var(--blue);border-color:var(--blue);display:grid;place-content:center;animation:pop .2s ease-out}
+@keyframes pop{50%{transform:scale(1.16)}}
+.copy{flex:1;min-width:0;display:block;text-align:left;padding:6px 5px;overflow-wrap:anywhere;font-size:17px;font-weight:500}
+.sub{display:flex;align-items:center;gap:5px;font-size:13px;margin-top:4px;flex-wrap:wrap}
+.sub svg{width:15px;height:15px}
+.due{color:#95530d;font-size:13px;margin:0 8px}
+.star{color:#8090a6}
+.star.active{color:var(--blue)}
+.star.active svg{fill:currentColor}
+.done .copy,.leaving .copy{color:var(--muted);text-decoration:line-through}
+.leaving{transition:opacity .22s,transform .22s;opacity:.32;transform:translateX(5px)}
+#inline{margin:6px 14px;color:#135ecf;padding:0 10px;font-size:15px}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary svg:first-child{transition:transform .18s}
+#archive summary{display:flex;align-items:center;gap:6px;min-height:52px;font-size:15px;color:var(--muted)}
+#archive[open] summary svg,.project[open] summary>svg:last-child{transform:rotate(90deg)}
+.project{padding:20px 2px;border-bottom:1px solid #dfe4ed}
+.project:first-child{padding-top:11px;border:0}.project+div.group{border-bottom:1px solid var(--line)}#projectMeter{flex:1}
+.project summary{gap:11px;font-size:17px;font-weight:600}
+.project summary svg:first-child{color:var(--blue)}
+.project summary svg:last-child{margin-left:auto;width:16px;color:var(--muted)}
+.project p,.project .group{margin:9px 0 0 31px;font-size:14px;color:var(--muted)}
+.project meter{flex:1}
+.project .group{justify-content:space-between}
+.habits{margin-top:32px}
+.habit{position:relative;min-height:55px;gap:10px}
+.habit>svg{color:#408477}
+.habit small{margin-left:auto}
+.habit:after{left:30px;right:0}
+.footer{margin:36px 0;font-size:13px}
+#editor{padding:12px 18px;border-top:1px solid var(--line)}
+input,textarea{border:1px solid #cbd4e0;border-radius:8px;background:white;padding:9px;min-width:0;width:100%}
+#title{border:0;font-size:17px}
+#editor .group{flex-wrap:wrap;gap:6px;font-size:14px}
+#save{margin-left:auto}
+#fields{display:grid;gap:10px;margin:10px 0;color:var(--muted);font-size:14px}
+dialog{padding:0;border:0;border-radius:14px;max-width:96vw;max-height:96dvh}
+dialog::backdrop{background:#12234055;backdrop-filter:blur(7px)}
+dialog img{display:block;width:100%;max-height:86dvh;object-fit:contain}
+dialog button{display:flex;margin:6px auto}
+#list{animation:slide .2s ease-out}
+@keyframes slide{from{transform:translateX(var(--dx,0));opacity:.5}}
+@media(max-width:900px){
+.bar{gap:24px}nav{gap:18px}.columns{gap:24px}.wrap{width:94%}.due{margin:0}
+}
+@media(max-width:760px){
+body{padding-bottom:72px}
+.wrap{width:calc(100% - 32px)}
+.bar{height:48px}.brand{font-size:16px;gap:6px}.brand img{width:28px}
+.bar>button{font-size:13px;padding:0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(16px);border-top:1px solid var(--line);height:calc(66px + env(safe-area-inset-bottom));padding-right:68px;padding-bottom:env(safe-area-inset-bottom);gap:0;z-index:2}
+nav span,nav span:last-child{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:12px}
+nav svg{display:block;width:22px;height:22px}nav span:first-child:after{display:none}
+.head{margin:16px 0 10px}h1{font-size:31px}h2{font-size:19px}
+#dateLabel{font-size:14px}#timer{font-size:16px;gap:6px}
+#add{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:12px;border-radius:50%;padding:0;width:46px;height:46px;box-shadow:0 6px 13px #085cd32b;z-index:3}
+#add span,.week>button{display:none}#add svg{width:26px;height:26px}
+.week{padding:2px 0;margin-bottom:14px;border:0;background:transparent}
+.day{min-width:0;font-size:12px;gap:2px}.day b{font-size:17px;width:32px;height:32px}
+.columns{display:block}.heading{min-height:30px;margin-bottom:8px}
+.paper{border-radius:15px}.line{padding:7px 4px;min-height:61px}.line:after{left:51px}
+.copy{font-size:16px;padding-left:3px}.due{font-size:12px}
+#inline{margin:4px 6px}.sub{font-size:12px}
+meter{width:58px}aside{margin-top:16px}.habits{margin-top:24px}
+.footer{margin-bottom:60px}#editor{padding:8px}
+
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><img src="../../public/brand.svg" alt="">Cloud Plan</div>
+<nav aria-label="导航样式预览"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days" aria-hidden="true"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path></svg>每日计划</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-grid" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg>项目管理</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sprout" aria-hidden="true"><path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3"></path><path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4"></path><path d="M5 21h14"></path></svg>习惯</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-column" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>记录</span><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>设置</span></nav>
+<button id="compare"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-panels-top-left" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M9 21V9"></path></svg>对照原版</button>
+</div></header>
+<main class="wrap">
+<div class="head">
+<div><h1 id="heading">今天</h1><button id="dateLabel"></button><input type="date" id="picker" style="position:absolute;opacity:0;width:1px;padding:0;pointer-events:none" tabindex="-1" aria-label="选择日期"></div>
+<div class="tools"><button id="timer"></button><button class="primary" id="add" aria-label="添加任务"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg><span>添加任务</span></button></div>
+</div>
+<div class="week"><button id="prev" aria-label="上一周"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button><div id="days"></div><button id="next" aria-label="下一周"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button></div>
+<div class="columns">
+<section><div class="heading"><h2>待办事项</h2><div class="group"><meter id="progress" aria-label="完成进度"></meter><small id="count" aria-live="polite"></small></div></div>
+<div class="paper">
+<div id="list"></div>
+<button id="inline"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>添加任务</button>
+<form id="editor" hidden>
+<input required id="title" maxlength="160" placeholder="要做什么？" aria-label="任务名称" autocomplete="off">
+<div id="fields" hidden>
+<label>备注<textarea rows="2" id="notes"></textarea></label>
+<label>计划日期<input type="date" required id="planned"></label>
+<label>截止日期<input type="date" id="deadline"></label>
+</div>
+<div class="group"><button type="button" id="more"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sliders-horizontal" aria-hidden="true"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>详情</button><button type="button" id="cancel">取消</button><button class="primary" id="save">添加</button></div>
+</form></div>
+<details id="archive"><summary><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><span id="total"></span></summary><div id="completed"></div></details>
+</section>
+<aside><section id="weekly"><div class="heading"><h2>本周重点</h2></div>
+<div id="focus">
+<details class="project"><summary><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flag" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"></path></svg>完成个人作品集<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></summary>
+<p>整理三个代表项目</p><p>准备周末分享</p><p>预约设备检修</p><p>整理旅行灵感</p><p>✓ 确定作品集结构</p></details>
+<div class="group" style="margin:-10px 0 0 31px;padding-bottom:16px;color:var(--muted);font-size:13px"><meter id="projectMeter" max="5" value="1" aria-label="作品集进度"></meter><span id="percent">1 / 5</span></div>
+<details class="project"><summary><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flag" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"></path></svg>打磨作品集首页<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></summary><p>本周聚焦结构与内容，周末回顾进展。</p></details>
+</div><small id="emptyWeek" hidden>这周还没有安排重点</small></section>
+<section class="habits" id="habits"><div class="heading"><h2>21 天习惯</h2><small id="habitCount"></small></div>
+<div class="habit"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open" aria-hidden="true"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"></path></svg>阅读二十分钟<small>第 8 天</small><button class="check checked" aria-label="阅读打卡" aria-pressed="true"></button></div>
+<div class="habit"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-footprints" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"></path><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"></path><path d="M16 17h4"></path><path d="M4 13h4"></path></svg>活动三十分钟<small>第 5 天</small><button class="check" aria-label="活动打卡" aria-pressed="false"></button></div>
+</section></aside></div>
+<div class="footer">每日计划交互稿 · 演示数据仅本页有效<button id="today">回到今天</button></div>
+</main>
+<dialog id="original"><img src="original-1360.png" alt="原版每日计划截图"><button class="primary" id="back">返回交互稿</button></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const base='2026-12-14', week='日一二三四五六';
+let selected=base,editing=null,initial='';
+const tasks=['整理三个代表项目','阅读并整理学习笔记','傍晚散步三十分钟','完成一周回顾'].map((name,i)=>({
+ name,date:base,notes:'',star:i===0,done:i===3,due:i===0?'2026-12-24':''
+}));
+const date=s=>new Date(s+'T12:00:00Z');
+function move(s,n){
+ const d=date(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);
+}
+function row(t){
+ const el=document.createElement('div');
+ el.className='line'+(t.done?' done':'');
+ el.innerHTML='<button class="check"></button><button class="copy"></button><button class="star"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-star" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg></button>';
+ const [check,copy,star]=el.children;
+ check.setAttribute('aria-label',(t.done?'撤销完成':'完成')+t.name);
+ check.onclick=()=>{
+   check.disabled=true;el.classList.add('leaving');
+   setTimeout(()=>{t.done=!t.done;render()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:210);
+ };
+ copy.textContent=t.name;
+ copy.onclick=()=>start(t);
+ if(t===tasks[0]||t.notes||t.due){
+   const sub=document.createElement('span');sub.className='sub';
+   if(t===tasks[0])sub.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>内容与视觉设计';
+   if(t.notes)sub.append(' '+t.notes);
+   if(t.due){
+     const due=document.createElement('span');due.className='due';
+     due.textContent=t.due.slice(5).replace('-','/')+' 截止';sub.append(due);
+   }
+   copy.append(sub);
+ }
+ star.hidden=t.done;star.classList.toggle('active',t.star);
+ star.setAttribute('aria-label','重点 '+t.name);star.setAttribute('aria-pressed',t.star);
+ star.onclick=()=>{t.star=!t.star;render()};
+ return el;
+}
+function render(){
+ const day=date(selected), idx=day.getUTCDay(),offset=(idx+6)%7;
+ const all=tasks.filter(t=>t.date===selected),open=all.filter(t=>!t.done),done=all.filter(t=>t.done);
+ $('heading').textContent=selected===base?'今天':selected===move(base,1)?'明天':selected===move(base,-1)?'昨天':'星期'+week[idx];
+ $('dateLabel').innerHTML=(selected.slice(0,4)==='2026'?'':selected.slice(0,4)+'年')+(day.getUTCMonth()+1)+'月'+day.getUTCDate()+'日 · '+open.length+' 项待办 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>';
+ $('picker').value=selected;
+ $('days').replaceChildren();
+ for(let i=0;i<7;i++){
+   const d=move(selected,i-offset), b=document.createElement('button'),n=tasks.filter(t=>t.date===d&&!t.done).length;
+   b.className='day';b.setAttribute('aria-pressed',d===selected);b.setAttribute('aria-label',d+' '+n+' 项待办');
+   b.innerHTML=week[(i+1)%7]+'<b>'+date(d).getUTCDate()+'</b>'+(n?'<i></i>':'');
+   b.onclick=()=>select(d);$('days').append(b);
+ }
+ $('progress').max=all.length||1;$('progress').value=done.length;
+ $('count').textContent=done.length+' / '+all.length+' 已完成';
+ $('list').replaceChildren(...open.map(row));
+ if(!open.length)$('list').innerHTML='<p class="muted" style="padding:24px 24px 4px">'+(all.length?'这一天的任务都完成了':'这一天还没有安排')+'</p>';
+ $('archive').hidden=!done.length;$('total').textContent='已完成 · '+done.length;
+ $('completed').replaceChildren(...done.map(row));
+ $('focus').hidden=move(selected,-offset)!==base;$('emptyWeek').hidden=!$('focus').hidden;
+ $('habits').hidden=selected!==base;
+ const n=1+Number(tasks[0].done);
+ $('projectMeter').value=n;$('percent').textContent=n+' / 5';
+ document.querySelector('.project p').textContent=(tasks[0].done?'✓ ':'')+tasks[0].name;
+}
+function select(d){
+ if(!closeEditor())return;
+ const dx=d>selected?12:-12;selected=d;render();
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('list').animate([{opacity:.35,transform:'translateX('+dx+'px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'});
+}
+$('prev').onclick=()=>select(move(selected,-7));
+$('next').onclick=()=>select(move(selected,7));
+$('today').onclick=()=>select(base);
+$('dateLabel').onclick=()=>{$('picker').value=selected;$('picker').showPicker()};
+$('picker').onchange=e=>{if(/^\d{4}-/.test(e.target.value))select(e.target.value)};
+const values=()=>({name:$('title').value,notes:$('notes').value,date:$('planned').value,due:$('deadline').value});
+function closeEditor(force=false){
+ if(!$('editor').hidden&&!force&&initial!==JSON.stringify(values())&&!confirm('舍弃未保存的修改？'))return false;
+ $('editor').hidden=true;$('inline').hidden=false;editing=null;return true;
+}
+function start(t){
+ if(!closeEditor())return;
+ editing=t;$('editor').hidden=false;$('inline').hidden=true;
+ $('title').value=t?.name||'';$('notes').value=t?.notes||'';
+ $('planned').value=t?.date||selected;$('deadline').value=t?.due||'';
+ $('fields').hidden=!t;$('save').textContent=t?'保存':'添加';
+ initial=JSON.stringify(values());$('title').focus();
+}
+$('inline').onclick=$('add').onclick=()=>start(null);
+$('cancel').onclick=()=>closeEditor();
+$('more').onclick=()=>$('fields').hidden=!$('fields').hidden;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('original').open&&!$('editor').hidden)closeEditor()});
+$('editor').onsubmit=e=>{
+ e.preventDefault();const data=values();data.name=data.name.trim();
+ if(!data.name)return $('title').focus();
+ const again=!editing&&data.date===selected;
+ if(editing)Object.assign(editing,data);else tasks.push({...data,star:false,done:false});
+ closeEditor(true);selected=data.date;render();if(again)start(null);
+};
+function habitCount(){$('habitCount').textContent=document.querySelectorAll('.habit .checked').length+' / 2 已打卡'}
+document.querySelectorAll('.habit button').forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.classList.toggle('checked'));habitCount()});
+let running=true,seconds=9600;
+function clock(){
+ $('timer').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"></line><line x1="12" x2="15" y1="14" y2="11"></line><circle cx="12" cy="14" r="8"></circle></svg>'+[Math.floor(seconds/3600),Math.floor(seconds/60)%60].map(x=>String(x).padStart(2,'0')).join(':')+(running?'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pause" aria-hidden="true"><rect x="14" y="3" width="5" height="18" rx="1"></rect><rect x="5" y="3" width="5" height="18" rx="1"></rect></svg>':'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>');
+ $('timer').setAttribute('aria-label',running?'暂停工作计时':'继续工作计时');
+}
+setInterval(()=>{if(running&&++seconds%60===0)clock()},1000);
+$('timer').onclick=()=>{running=!running;clock()};
+$('compare').onclick=()=>{
+ $('original').querySelector('img').src='original-'+(innerWidth<=760?390:1360)+'.png';
+ $('original').showModal();
+};
+$('back').onclick=()=>$('original').close();
+clock();render();habitCount();
+</script>
+</body></html>
