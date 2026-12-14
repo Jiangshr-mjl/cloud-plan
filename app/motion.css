@@ -1,0 +1,190 @@
+/* Movement is an enhancement. Keep the original selected styles as the fallback. */
+:root {
+  --settle: cubic-bezier(.2,.85,.25,1);
+  --arrive: cubic-bezier(.16,1,.3,1);
+}
+
+.completion-feedback {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--green);
+  color: white;
+}
+
+.daily-progress > span, .project-progress > i, .habit-card > .thin-progress > span {
+  display: block;
+  width: 100%;
+  transform-origin: left center;
+}
+
+/* Keep the same offset parent when motion preferences change. */
+:is(.sidebar nav, .goal-view-switch, .week-strip) {
+  position: relative;
+  isolation: isolate;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* One marker per track, measured against the actual button edges. */
+  [data-tracked]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: var(--mark-y) auto auto 0;
+    width: 100px;
+    height: var(--mark-height);
+    transform-origin: left center;
+    transform: translateX(var(--mark-x)) scaleX(var(--mark-scale));
+    transition: transform 300ms var(--settle);
+    border-bottom: 3px solid var(--green);
+  }
+
+  .sidebar [data-tracked] .nav-item.active,
+  .goal-view-switch[data-tracked] button[aria-pressed=true] {
+    background: transparent;
+    border-bottom-color: transparent;
+  }
+
+  .goal-view-switch[data-tracked]::before {
+    background: var(--sky);
+  }
+
+  /* The moving tint can cross other dates without obscuring their labels.
+     Only the destination gets the opaque fill and white text. */
+  .week-strip[data-tracked]::before {
+    background: #0866ff38;
+    border: 0;
+    border-radius: 6px;
+    transition-duration: 275ms;
+  }
+
+  .week-strip[data-tracked] > button,
+  .week-strip[data-tracked] :is(.week-day,.week-count) {
+    transition: color 110ms steps(2, jump-none), background-color 110ms ease-out,
+      border-color 110ms ease-out, box-shadow 110ms ease-out;
+  }
+
+  .week-strip[data-tracked] > button.selected,
+  .week-strip[data-tracked] > button.selected :is(.week-day,.week-count) {
+    transition-delay: 65ms;
+  }
+
+  @media (max-width: 640px) {
+    .sidebar nav[data-tracked]::before {
+      background: var(--sky);
+      border: 0;
+      border-radius: 4px;
+    }
+  }
+
+  /* Short presses keep their hit areas and never affect drag handles. */
+  :is(.primary,.secondary,.icon-button,.today-button,.work-timer-toggle,
+      .check-button,.task-focus-toggle,.daily-habit-check,.habit-days button,
+      .task-options > summary,.project-settings > summary,.schedule-step) {
+    transition: scale 180ms var(--settle), color 140ms, background-color 140ms,
+      border-color 140ms, opacity 140ms;
+  }
+
+  :is(.primary,.secondary,.icon-button,.today-button,.work-timer-toggle,
+      .check-button,.task-focus-toggle,.daily-habit-check,.habit-days button,
+      .task-options > summary,.project-settings > summary,.schedule-step):active:not(:disabled) {
+    scale: .96;
+    transition-duration: 75ms;
+  }
+
+  .task-row, .habit-day-face, .quadrant-picker label {
+    transition: background-color 180ms, color 140ms, border-color 140ms;
+  }
+
+  .task-focus-toggle svg, .habit-day-face b {
+    transition: scale 220ms var(--settle);
+  }
+  .task-focus-toggle:active svg, .habit-days button:active:not(:disabled) b {
+    scale: .8;
+  }
+
+  .daily-progress > span, .project-progress > i, .habit-card > .thin-progress > span {
+    transition: transform 340ms var(--settle);
+  }
+
+  /* The dialog closes natively. Supporting browsers retain only its last paint. */
+  .task-dialog {
+    opacity: 0;
+    transform: translateY(8px) scale(.985);
+    transition: opacity 120ms ease-out, transform 150ms ease-out,
+      display 150ms allow-discrete, overlay 150ms allow-discrete;
+  }
+
+  .task-dialog:not([open]) { pointer-events: none; }
+  .task-dialog[open] {
+    opacity: 1;
+    transform: none;
+    transition: opacity 155ms ease-out, transform 300ms var(--arrive);
+  }
+
+  .task-dialog::backdrop {
+    opacity: 0;
+    transition: opacity 150ms ease-out, display 150ms allow-discrete, overlay 150ms allow-discrete;
+  }
+  .task-dialog[open]::backdrop { opacity: 1; }
+
+  @starting-style {
+    .task-dialog[open] { opacity: 0; transform: translateY(14px) scale(.965); }
+    .task-dialog[open]::backdrop { opacity: 0; }
+  }
+
+  .task-options[open] > .row-tools,
+  .habit-more[open] > button,
+  .project-settings[open] > .project-settings-actions {
+    transform-origin: top right;
+    animation: menu-open 185ms var(--arrive);
+  }
+
+  .habit-editor, .weekly-subtasks, .notice, .matrix-task-details {
+    animation: reveal 180ms var(--settle);
+  }
+
+  .weekly-subtask-heading svg, .completed-subtasks > summary > svg, .overdue-panel .summary-hint svg {
+    transition: transform 200ms var(--settle);
+  }
+
+  /* Only clip small inline disclosures while their block size changes.
+     Project controls and row menus can extend outside their container. */
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    :is(.completed-subtasks,.overdue-panel,.week-focus .project-card)::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      transition: block-size 180ms var(--settle), opacity 120ms,
+        content-visibility 180ms allow-discrete;
+    }
+    :is(.completed-subtasks,.overdue-panel,.week-focus .project-card)[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+      overflow: visible;
+      transition: block-size 240ms var(--settle), opacity 180ms,
+        overflow 240ms allow-discrete;
+    }
+  }
+
+  :is(.view-goals .project-card,.history-group)[open]::details-content {
+    animation: reveal 190ms var(--settle);
+  }
+
+  @keyframes menu-open {
+    from { opacity: 0; transform: scale(.95) translateY(-4px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes reveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}

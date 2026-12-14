@@ -170,6 +170,23 @@ h1,h2,h3 {
   color: var(--muted);
   font-size: 12px
 }
+.sync-delay::before { content: " · "; }
+@media (min-width:1151px), (max-width:640px) {
+  .sync-status:has(.sync-delay) {
+    position: relative;
+    min-width: 120px;
+    justify-content: center;
+    padding-bottom: 17px;
+    line-height: 1.3;
+  }
+  .sync-delay {
+    position: absolute;
+    inset: auto 0 0;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .sync-delay::before { content: none; }
+}
 .status-dot {
   background: #1aab70;
   width: 7px;
@@ -751,6 +768,7 @@ h1,h2,h3 {
   min-width: 0;
   overflow-wrap: anywhere
 }
+.weekly-subtask-heading [aria-expanded="true"] svg { transform: rotate(90deg); }
 .project-chevron {
   transition: transform .18s
 }
