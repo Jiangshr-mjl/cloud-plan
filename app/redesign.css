@@ -1541,167 +1541,7 @@ h1,h2,h3 {
   align-items: center;
   gap: 8px
 }
-/* Unlock and forms */
-.welcome {
-  background: var(--bg);
-  margin: auto;
-  position: relative;
-  padding: 180px max(8.8vw,32px) 64px;
-  grid-template-columns: minmax(0,1.5fr) minmax(360px,1fr);
-  gap: 42px;
-  max-width: 1586px;
-  min-height: 100vh;
-  align-items: start
-}
-.welcome-brand {
-  position: absolute;
-  color: var(--ink);
-  font-size: 24px;
-  letter-spacing: -.02em;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 70px;
-  padding: 0 clamp(32px,5.65vw,90px);
-  background: #fff;
-  border-bottom: 1px solid var(--line);
-  grid-column: auto;
-  grid-row: auto;
-  font-weight: 700
-}
-.welcome-copy {
-  padding: 0
-}
-.cloud-illustration {
-  display: none
-}
-.welcome h1 {
-  font: 750 clamp(38px,4.5vw,64px)/1.35 var(--serif);
-  letter-spacing: -.025em;
-  color: var(--ink);
-  font-size: clamp(48px,5.25vw,84px);
-  line-height: 1.3;
-  font-weight: 750
-}
-.welcome h1 em {
-  color: var(--green);
-  font-style: normal
-}
-.welcome-copy>.welcome-intro {
-  color: var(--muted);
-  font-size: 22px;
-  margin: 20px 0 30px
-}
-.welcome-demo {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 16px 24px
-}
-.welcome-demo header {
-  display: flex;
-  justify-content: space-between;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line)
-}
-.welcome-demo header span {
-  font-size: 12px;
-  color: var(--muted)
-}
-.welcome-demo>div {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-  min-height: 84px
-}
-.welcome-demo>div:last-child {
-  border: 0
-}
-.welcome-demo strong {
-  flex: 1;
-  font-size: 16px;
-  font-weight: 500
-}
-.demo-check {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid #a4b5cb;
-  border-radius: 5px
-}
-.demo-check.done {
-  background: var(--green);
-  color: white;
-  border-color: var(--green)
-}
-.unlock-card {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: white;
-  box-shadow: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 36px 32px;
-  min-height: 580px;
-  align-self: start;
-  margin-top: 20px
-}
-.lock-symbol {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  flex-shrink: 0;
-  background: var(--sky);
-  color: var(--green);
-  margin: 0 auto 20px;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%
-}
-.unlock-card h2 {
-  text-align: center;
-  color: var(--ink);
-  font-size: 36px;
-  font-weight: 700
-}
-.unlock-card>p {
-  color: var(--muted);
-  text-align: center;
-  margin: 12px 0 28px;
-  font-size: 17px
-}
-.unlock-card>label {
-  color: var(--ink);
-  margin-top: 16px;
-  font-size: 17px;
-  font-weight: 600
-}
-.unlock-card input {
-  background: white;
-  border-color: #c6d3e3;
-  min-height: 58px;
-  font-size: 17px
-}
-.unlock-card>.primary {
-  margin-top: 24px;
-  min-height: 58px;
-  font-size: 20px;
-  font-weight: 500
-}
-.unlock-card>.unlock-note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  border-top: 1px solid var(--line);
-  padding-top: 24px;
-  margin: 28px 0 0
-}
+/* Forms */
 .task-dialog {
   border-radius: 8px;
   border-color: var(--line);
@@ -2447,37 +2287,6 @@ h1,h2,h3 {
 .chart-label,.chart-scale {
   font-size: 13px
 }
-.demo-task-copy {
-  flex: 1
-}
-.demo-task-copy strong {
-  font-size: 18px;
-  font-weight: 600
-}
-.demo-task-copy small {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--muted)
-}
-.demo-task-copy i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green)
-}
-.welcome-demo time {
-  font-size: 14px;
-  color: var(--muted)
-}
-.lock-symbol>svg {
-  width: 30px;
-  height: 30px
-}
-.unlock-arrow {
-  order: 2
-}
 .goal-mode-timeline .goal-view-toolbar {
   background: transparent;
   border: 0;
@@ -2661,13 +2470,6 @@ h1,h2,h3 {
 .records-charts {
   grid-template-columns: 1fr
 }
-.welcome {
-  gap: 32px;
-  padding-inline: 5vw
-}
-.unlock-card {
-  padding: 28px
-}
 .projects-list .project-completion,.row-progress {
   width: 130px
 }
@@ -2737,16 +2539,6 @@ h1,h2,h3 {
 }
 .project-deadline {
   width: 80px
-}
-.welcome {
-  grid-template-columns: 1fr 1fr;
-  gap: 24px
-}
-.welcome h1 {
-  font-size: 40px
-}
-.welcome-intro {
-  font-size: 16px
 }
 .goal-view-switch button {
   padding-inline: 12px
@@ -3133,31 +2925,6 @@ h1,h2,h3 {
 .history-filter {
   flex-wrap: wrap
 }
-.welcome {
-  display: flex;
-  flex-direction: column
-}
-.welcome-brand {
-  left: 0;
-  top: 0;
-  padding: 0 20px;
-  height: 70px;
-  grid-column: auto
-}
-.welcome h1 {
-  font-size: 42px
-}
-.welcome-demo {
-  padding: 14px
-}
-.unlock-card {
-  padding: 28px 24px;
-  min-height: 0;
-  margin-top: 0
-}
-.unlock-card h2 {
-  font-size: 28px
-}
 .task-dialog {
   padding: 24px 18px
 }
@@ -3220,15 +2987,6 @@ h1,h2,h3 {
   padding: 0;
   font-size: 12px
 }
-.welcome-copy>.welcome-intro {
-  font-size: 16px
-}
-.demo-task-copy strong {
-  font-size: 15px
-}
-.welcome-demo time {
-  font-size: 12px
-}
 .page-heading>div:not(.daily-heading-copy) {
   gap: 8px
 }
@@ -3285,12 +3043,6 @@ h1,h2,h3 {
 }
 .project-deadline {
   padding-left: 24px
-}
-.welcome {
-  min-height: 100vh;
-  padding-top: 100px;
-  padding: 100px 20px 32px;
-  gap: 28px
 }
 .records-panel {
   padding: 14px
@@ -3598,30 +3350,6 @@ h1,h2,h3 {
  .view-history .work-summary { padding-block: 16px; }
  .view-history .chart-frame { margin-top: 18px; }
  .view-history .work-days { margin-top: 12px; padding-top: 10px; }
-}
-
-/* Welcome review: match the approved hero and static task proportions. */
-.welcome .demo-check { flex-shrink: 0; }
-.welcome-demo>div:last-child .demo-task-copy i { background: #8d9ab0; }
-@media(min-width:1201px) {
-  .welcome { padding-inline: 9.1vw; gap: 42px; }
-  .welcome h1 { font-size: clamp(76px,5.55vw,88px); line-height: 1.24; font-weight: 800; }
-  .welcome-copy>.welcome-intro { font-size: 24px; margin: 10px 0 30px; }
-  .welcome-demo { padding: 18px 25px; }
-  .welcome-demo header { font-size: 18px; font-weight: 600; }
-  .welcome-demo header span { font-size: 15px; font-weight: 400; }
-  .welcome-demo>div { min-height: 86px; gap: 24px; }
-  .welcome .demo-check { width: 30px; height: 30px; border-color: #879bb8; }
-  .welcome .demo-check.done { border-color: var(--green); }
-  .welcome-demo time { font-size: 16px; margin-right: 18px; }
-  .welcome-demo>div>svg { color: var(--muted); }
-  .unlock-card { min-height: 584px; }
-  .unlock-card h2 { font-size: 40px; }
-  .unlock-card>p { font-size: 18px; margin-bottom: 24px; }
-  .unlock-card>label { margin-top: 12px; }
-  .unlock-card input { min-height: 62px; font-size: 18px; }
-  .unlock-card>.primary { min-height: 62px; margin-top: 30px; font-size: 22px; gap: 14px; }
-  .unlock-card>.unlock-note { margin: 36px 0 0; padding-top: 26px; }
 }
 
 /* Keep timer offsets local to the flow position below notices. */

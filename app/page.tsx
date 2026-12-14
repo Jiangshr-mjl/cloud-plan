@@ -45,6 +45,8 @@ export default function Planner() {
   const storedAccessKey = useStoredValue(KEY_STORAGE);
   const accessKey = accessKeyOverride ?? storedAccessKey;
   const [keyInput, setKeyInput] = useState("");
+  const keyField = useRef<HTMLInputElement>(null);
+  const [keyError, setKeyError] = useState("");
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const ready = useHydrated();
   const [busy, setBusy] = useState(false);
@@ -145,9 +147,19 @@ export default function Planner() {
   useEffect(() => { if (draft && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal(); }, [draft]);
   async function unlock(e: FormEvent) {
     e.preventDefault(); if (inFlight.current) return;
-    inFlight.current = true; setBusy(true); setError(""); const key = keyInput.trim();
-    try { const data = await api(key); try { localStorage.setItem(KEY_STORAGE, key); } catch { setNotice("浏览器禁止保存密钥，下次打开需要再次输入。"); } setAccessKey(key); setSnapshot(data); setKeyInput(""); setLastSync(new Date()); }
-    catch (e) { setError((e as Error).message); } finally { setBusy(false); inFlight.current = false; }
+    const key = keyInput.trim();
+    if (key.length < 32 || key.length > 256) {
+      setKeyError(key ? "请检查密钥长度，应为 32 至 256 个字符。" : "请输入访问密钥。");
+      keyField.current?.focus();
+      return;
+    }
+    inFlight.current = true; setBusy(true); setKeyError("");
+    try { const data = await api(key); try { localStorage.setItem(KEY_STORAGE, key); } catch { setNotice("浏览器禁止保存密钥，下次打开需要再次输入。"); } setError(""); setAccessKey(key); setSnapshot(data); setKeyInput(""); setLastSync(new Date()); }
+    catch (e) {
+      const failure = e as ApiError;
+      setKeyError(failure.status === 0 ? "暂时无法连接云端，请检查网络后重试。" : failure.message);
+      keyField.current?.focus();
+    } finally { setBusy(false); inFlight.current = false; }
   }
   function enqueueDaily(operation: DailyOperation) {
     if ((inFlight.current && !quickQueue.current) || !snapshot || (quickQueue.current && error)) return false;
@@ -482,7 +494,54 @@ export default function Planner() {
     return <div className="error-banner" role="alert"><strong>连接提示</strong><p>{error}</p><div className="banner-actions"><button type="button" onClick={() => void refresh(true)} disabled={busy}><RefreshCw size={13} />加载最新{inDialog ? "，保留草稿" : ""}</button></div></div>;
   }
   if (!ready || (accessKey && !snapshot && !error)) return <div className="loading-screen"><Sun size={36} /><p>正在打开你的计划…</p></div>;
-  if (!snapshot) return <main className="welcome"><div className="welcome-brand"><span className="brand-icon"><Image unoptimized src="/brand.svg?v=5" width={36} height={36} alt="" /></span><span>Cloud Plan</span></div><section className="welcome-copy"><div className="cloud-illustration" aria-hidden="true"><Cloud strokeWidth={1} /><span className="floating-check"><Check size={22} /></span><span className="orbit-dot" /></div><h1>让计划灵活，<br /><em>让生活轻盈。</em></h1><p className="welcome-intro">把要做的事记下来，专注于真正重要的事。</p><div className="welcome-demo" aria-label="静态示意任务"><header>今天的计划 <span>示意内容</span></header>{["整理学习笔记","完成个人作品集","傍晚散步"].map((title,i) => <div key={title}><span className={`demo-check ${i === 0 ? "done" : ""}`}>{i === 0 && <Check size={18}/>}</span><div className="demo-task-copy"><strong>{title}</strong><small><i/>{["个人学习","重要项目","生活"][i]}</small></div><time>{["09:00","14:00","19:00"][i]}</time><MoreHorizontal size={18}/></div>)}</div></section><form className="unlock-card" onSubmit={unlock}><span className="lock-symbol"><LockKeyhole size={26} /></span><h2>回到你的计划</h2><p>输入访问密钥，打开你的计划表。</p><label htmlFor="access-key">访问密钥</label><input id="access-key" type="password" autoComplete="off" autoFocus placeholder="输入你的 32 位访问密钥" value={keyInput} onChange={e => setKeyInput(e.target.value)} required minLength={32} maxLength={256} />{error && <p className="inline-error" role="alert">{error}</p>}<button className="primary wide" type="submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={17} /> : <ArrowRight className="unlock-arrow" size={22} />}打开计划表</button><p className="unlock-note"><Cloud size={20}/>同一密钥，多设备同步。</p>{accessKey && <button type="button" className="text-button" onClick={() => void refresh(true)}>重新连接已记住的密钥</button>}</form></main>;
+  const unlockIssue = keyError || (!keyInput && error);
+  if (!snapshot) return <main className="welcome">
+    <header className="welcome-brand">
+      <span className="brand-icon"><Image unoptimized src="/brand.svg?v=5" width={36} height={36} alt="" /></span>
+      Cloud Plan
+    </header>
+    <div className="welcome-layout">
+      <section className="welcome-copy">
+        <h1>让计划灵活，<br/><em>让生活轻盈。</em></h1>
+        <p className="welcome-intro">把要做的事记下来，专注于真正重要的事。</p>
+      </section>
+      <form className="unlock-card" onSubmit={unlock} noValidate aria-labelledby="unlock-title" aria-busy={busy}>
+        <span className="lock-symbol"><LockKeyhole size={26} aria-hidden="true"/></span>
+        <h2 id="unlock-title">回到你的计划</h2>
+        <p className="unlock-intro">用同一把密钥，在不同设备上同步计划。</p>
+        <label htmlFor="access-key">访问密钥</label>
+        <div className="unlock-field">
+          <input ref={keyField} id="access-key" type="password" autoComplete="off" autoCapitalize="none"
+            spellCheck={false} placeholder="输入或粘贴访问密钥" value={keyInput}
+            onChange={e=>{setKeyInput(e.target.value);setKeyError("");}}
+            required minLength={32} maxLength={256} readOnly={busy}
+            aria-invalid={!!unlockIssue} aria-describedby={unlockIssue?"unlock-error unlock-note":"unlock-note"}/>
+          {keyInput && !busy && <button className="clear-key" type="button" aria-label="清空密钥"
+            onClick={()=>{setKeyInput("");setKeyError("");keyField.current?.focus();}}><X size={16}/></button>}
+        </div>
+        {unlockIssue && <p id="unlock-error" role="alert">{unlockIssue}</p>}
+        <button className="primary wide" type="submit" disabled={busy}>
+          {busy ? <><LoaderCircle className="spin" size={18} aria-hidden="true"/>正在打开…</> : <>打开计划表<ArrowRight size={19} aria-hidden="true"/></>}
+        </button>
+        <p id="unlock-note" className="unlock-note"><Cloud size={17} aria-hidden="true"/>解锁后，这台设备会记住密钥。</p>
+        {accessKey && <button type="button" className="text-button" disabled={busy} onClick={()=>{setKeyError("");setKeyInput("");void refresh(true);}}>重新连接已记住的密钥</button>}
+      </form>
+      <section className="welcome-demo" aria-label="静态示意任务">
+        <header>今天的计划<span>示例</span></header>
+        {[
+          ["整理学习笔记","个人学习","09:00"],
+          ["完成个人作品集","重要项目","14:00"],
+          ["傍晚散步","生活","19:00"]
+        ].map(([title,category,time],i)=>
+          <div key={title}>
+            <span className={`demo-check ${i===0?"done":""}`} aria-hidden="true">{i===0&&<Check size={14} strokeWidth={3}/>}</span>
+            <div className="demo-task-copy"><strong>{title}</strong><small>{category}</small></div>
+            <time>{time}</time>
+          </div>
+        )}
+      </section>
+    </div>
+  </main>;
   return <div className="app-shell">
     <aside className="sidebar"><a className="brand" href="#" onClick={e => { e.preventDefault(); setView("daily"); }}><span className="brand-icon"><Image unoptimized src="/brand.svg?v=5" width={36} height={36} alt="" /></span><span>Cloud Plan</span></a><div className="space-label">我的计划空间</div><nav ref={navigation} aria-label="主导航">{([{ id: "daily", text: "每日计划", icon: CalendarDays }, { id: "goals", text: "项目管理", icon: Grid2X2 }, { id: "habits", text: "21天习惯", icon: Sprout }, { id: "history", text: "工作记录", icon: History }, { id: "settings", text: "设置", icon: Settings }] as const).map(item => <button className={`nav-item ${view === item.id ? "active" : ""}`} key={item.id} aria-label={item.id === "habits" ? "21天习惯养成" : item.id === "settings" ? "设置与备份" : item.text} title={item.id === "habits" && habitReminders > 0 ? `${habitReminders} 个习惯待打卡` : undefined} aria-describedby={item.id === "habits" && habitReminders > 0 ? "habit-reminder-status" : undefined} aria-current={view === item.id ? "page" : undefined} onClick={() => setView(item.id)}><span className="nav-icon"><item.icon size={19} />{item.id === "habits" && habitReminders > 0 && <span className="habit-reminder-dot" aria-hidden="true"/>}</span><span>{item.text}</span>{item.id === "daily" && <small>{tasks.filter(t => isDailyTask(t) && t.plannedDate === today && !t.completedAt).length}</small>}</button>)}</nav><span id="habit-reminder-status" className="sr-only" role="status">{habitReminders > 0 ? `${habitReminders} 个习惯已到提醒时间，今日尚未打卡` : ""}</span><div className="sidebar-bottom"><div className="private-space"><span><LockKeyhole size={15} /></span><div>我的私人计划</div></div></div></aside>
     <main className="main-panel"><header className="topbar"><span><span className="breadcrumb">Cloud Plan</span><ChevronRight size={13} />{{ daily: "每日计划", goals: "项目管理", habits: "21天习惯养成", history: "工作记录", settings: "设置与备份" }[view]}</span><button className={`sync-status ${error ? "sync-error" : ""}`} onClick={() => syncNow(view === "settings")} disabled={busy || !!error && queueCount > 0} title={queueCount ? "立即同步" : "刷新云端数据"}>{busy ? <LoaderCircle size={14} className="spin" /> : <Cloud size={14} />}<span>{busy ? "正在保存…" : error ? "连接异常" : queueCount ? <>待同步<span className="sync-delay">停止修改 30 秒后保存</span></> : "已同步"}</span><span className="status-dot" /></button></header>

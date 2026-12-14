@@ -8,6 +8,7 @@ import "./project-list.css";
 import "./habits.css";
 import "./history.css";
 import "./settings.css";
+import "./welcome.css";
 
 export const metadata: Metadata = {
   title: "Cloud Plan · 让计划灵活",

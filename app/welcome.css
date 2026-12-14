@@ -1,0 +1,121 @@
+/* Locked state. The plan on the left is a static example. */
+.welcome {
+  --ink:#172033;
+  --muted:#5d6a80;
+  --line:#e5eaf1;
+  display:flex;
+  flex-direction:column;
+  min-height:100svh;
+  align-items:stretch;
+  max-width:none;
+  padding:0;
+  gap:0;
+  background:#f7f8fa;
+  color:var(--ink);
+}
+.welcome-brand {
+  display:flex; align-items:center; gap:10px; width:100%; min-height:70px;
+  padding-inline:max(5.65vw,calc((100% - 1300px)/2));
+  background:white; border-bottom:1px solid var(--line);
+  font-size:23px; letter-spacing:-.025em; font-weight:700;
+}
+.welcome-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.22fr) minmax(360px,1fr);
+  grid-template-areas:"intro unlock" "sample unlock";
+  align-items:center;
+  width:min(1080px,88%);
+  margin:auto;
+  padding:clamp(36px,6vh,78px) 0;
+  gap:30px clamp(48px,8vw,124px);
+}
+.welcome-copy { grid-area:intro; padding:0; align-self:end; }
+.welcome h1 {
+  margin:0; font:inherit; font-size:clamp(50px,5.15vw,74px); font-weight:750;
+  line-height:1.2; letter-spacing:-.035em; color:var(--ink);
+}
+.welcome h1 em { color:var(--green); font-style:normal; }
+.welcome-copy .welcome-intro { margin:18px 0 0; font-size:clamp(16px,1.36vw,19px); color:var(--muted); line-height:1.6; }
+.welcome-demo {
+  grid-area:sample; align-self:start; background:white; border:1px solid var(--line);
+  border-radius:20px; padding:0 22px 5px;
+}
+.welcome-demo header,.welcome-demo>div { display:flex; align-items:center; gap:13px; }
+.welcome-demo header { min-height:54px; font-weight:600; font-size:16px; }
+.welcome-demo header span,.welcome-demo time { margin-left:auto; font-size:14px; color:var(--muted); font-weight:400; font-variant-numeric:tabular-nums; }
+.welcome-demo>div { min-height:66px; border-top:1px solid var(--line); }
+.demo-check { width:21px; height:21px; border:1.5px solid #96a8c1; display:grid; place-items:center; border-radius:50%; }
+.demo-check.done { background:var(--green); color:white; border-color:var(--green); }
+.demo-task-copy { display:flex; flex-direction:column; gap:3px; }
+.demo-task-copy strong { font-size:16px; font-weight:550; line-height:1.4; }
+.demo-task-copy small { color:var(--muted); font-size:13px; }
+.demo-check.done+.demo-task-copy strong { color:var(--muted); text-decoration:line-through; }
+.welcome .unlock-card {
+  grid-area:unlock; align-self:center; min-width:0; display:flex; flex-direction:column;
+  padding:42px clamp(26px,3vw,42px) 32px;
+  border:1px solid #e0e6ef; border-radius:24px; background:white;
+  box-shadow:0 16px 44px -20px #20385820,0 2px 6px #20385804;
+}
+.lock-symbol {
+  width:56px; height:56px; border-radius:18px; margin:0 auto 20px;
+  display:grid; place-items:center; background:#ebf3ff; color:var(--green);
+}
+.unlock-card h2 { font-size:30px; line-height:1.35; font-weight:650; text-align:center; margin:0; }
+.unlock-card>.unlock-intro { margin:9px 0 30px; line-height:1.6; text-align:center; font-size:15px; color:var(--muted); }
+.unlock-card>label { margin:0 0 9px; color:var(--ink); font-size:14px; font-weight:550; }
+.unlock-field { position:relative; }
+.unlock-field input {
+  width:100%; min-width:0; height:52px; font:inherit; font-size:16px; color:var(--ink);
+  border-radius:12px; padding:0 44px 0 14px; border:1px solid #cbd4e1; background:#fff;
+  scroll-margin-block:96px;
+}
+.unlock-field input::placeholder { color:#697992; opacity:1; }
+.unlock-field input:focus { outline:0; border-color:var(--green); box-shadow:0 0 0 3px #146aff20; }
+.unlock-field input[aria-invalid=true] { border-color:#c2464c; box-shadow:0 0 0 3px #c2464c10; }
+.unlock-field input::-ms-reveal { display:none; }
+.clear-key { position:absolute; right:3px; top:50%; transform:translateY(-50%); display:grid; place-items:center; color:var(--muted); width:44px; height:44px; border-radius:10px; }
+.clear-key svg { background:#e9edf3; width:20px; height:20px; border-radius:50%; padding:3px; }
+.unlock-card #unlock-error { margin:8px 0 0; font-size:14px; color:#b33240; line-height:1.55; overflow-wrap:anywhere; }
+.unlock-card>.primary { width:100%; margin-top:18px; border-radius:12px; font-size:17px; min-height:52px; font-weight:600; gap:10px; }
+.unlock-card>.unlock-note {
+  display:flex; justify-content:center; align-items:center; gap:8px; font-size:14px; line-height:1.6;
+  margin:26px 0 0; padding-top:21px; color:var(--muted); border-top:1px solid var(--line);
+}
+.unlock-card>.text-button { margin-top:12px; min-height:44px; }
+@media(max-width:1000px) {
+  .welcome-layout { width:92%; gap:24px 32px; grid-template-columns:minmax(0,1fr) minmax(328px,1fr); }
+  .welcome h1 { font-size:clamp(44px,5.6vw,56px); }
+  .welcome .unlock-card { padding:30px 24px; }
+  .unlock-card h2 { font-size:27px; }
+  .unlock-card>.unlock-intro { font-size:14px; }
+}
+@media(max-width:760px) {
+  .welcome-brand { padding:0 5%; min-height:54px; font-size:19px; gap:7px; }
+  .welcome-brand .brand-icon { width:36px; height:30px; }
+  .welcome-layout {
+    width:min(460px,100% - 32px); margin:0 auto;
+    grid-template-columns:minmax(0,1fr); grid-template-areas:"intro" "unlock" "sample";
+    gap:20px; padding:clamp(22px,4svh,44px) 0 max(28px,env(safe-area-inset-bottom));
+  }
+  .welcome h1 { font-size:clamp(36px,10.5vw,48px); line-height:1.22; }
+  .welcome-copy { text-align:center; }
+  .welcome-copy .welcome-intro { font-size:14px; margin:10px 0 2px; }
+  .welcome .unlock-card { padding:24px 20px 20px; border-radius:20px; }
+  .lock-symbol { width:44px; height:44px; margin-bottom:12px; border-radius:14px; }
+  .lock-symbol svg { width:22px; height:22px; }
+  .unlock-card h2 { font-size:24px; }
+  .unlock-card>.unlock-intro { margin:6px 0 18px; font-size:13px; }
+  .unlock-card>.unlock-note { font-size:13px; padding-top:14px; margin-top:18px; }
+  .unlock-card>.primary,.unlock-field input { min-height:48px; height:48px; }
+  .unlock-card>.primary { margin-top:14px; font-size:16px; }
+  .welcome-demo { padding:0 16px 4px; border-radius:18px; }
+  .welcome-demo header { min-height:46px; font-size:15px; }
+  .welcome-demo>div { min-height:60px; gap:10px; }
+  .demo-task-copy strong { font-size:15px; }
+}
+@media(max-width:360px), (max-width:760px) and (max-height:680px) {
+  .welcome-layout { gap:16px; padding-top:20px; }
+  .welcome-copy .welcome-intro { font-size:13px; }
+  .welcome .unlock-card { padding:18px 16px; }
+  .lock-symbol { display:none; }
+}
