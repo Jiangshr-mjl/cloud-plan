@@ -1,12 +1,12 @@
 /* Daily, projects and habits share a palette and content width. */
-body:has(:is(.view-daily,.view-goals,.view-habits)), .app-shell:has(:is(.view-daily,.view-goals,.view-habits)) {
+body:has(:is(.view-daily,.view-goals,.view-habits,.view-history)), .app-shell:has(:is(.view-daily,.view-goals,.view-habits,.view-history)) {
   --bg:#f7f8fa;
   --ink:#172033;
   --muted:#5d6a80;
   --line:#e6e9ef;
   background:var(--bg);
 }
-.content:is(.view-daily,.view-goals,.view-habits) { max-width:calc(1140px + 11.3vw); margin-inline:auto; }
+.content:is(.view-daily,.view-goals,.view-habits,.view-history) { max-width:calc(1140px + 11.3vw); margin-inline:auto; }
 .view-daily .page-heading { align-items:center; margin-bottom:20px; }
 .view-daily .daily-heading-copy h1 { font-size:38px; line-height:1.25; margin:0; }
 .view-daily .daily-heading-copy .date-nav { display:flex; align-items:center; gap:10px; height:auto; flex-wrap:wrap; }
