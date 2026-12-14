@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useCompletionMotion, usePlannerMotion, useSelectionTrack } from "./motion";
 import SortableTasks from "./sortable-tasks";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { ArrowRight, CalendarDays, Check, CheckCheck, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Cloud, Download, Flag, Folder, FolderOpen, GripVertical, Grid2X2, History, KeyRound, ListTodo, MoreHorizontal, LoaderCircle, LockKeyhole, LogOut, Plus, RefreshCw, Search, Settings, Sprout, Star, Sun, Trash2, Upload, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Check, CheckCheck, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Cloud, Download, Flag, Folder, FolderOpen, GripVertical, Grid2X2, History, KeyRound, ListTodo, MoreHorizontal, LoaderCircle, LockKeyhole, LogOut, Plus, RefreshCw, Search, Settings, Sprout, Star, Sun, Trash2, Upload, X } from "lucide-react";
 import { descendantIds, backupSchema, beijingDate, weekStart, isDailyTask, makeBackup, quadrant, sorted, type Operation, type Snapshot, type Task } from "@/lib/planner";
 
 import { DailyQueue, type DailyOperation } from "@/lib/daily-queue";
@@ -118,13 +118,13 @@ export default function Planner() {
     if (!response.ok) throw new ApiError(body.error || "保存失败，请重试", response.status);
     return body;
   }, []);
-  const refresh = useCallback(async (explicit = false) => {
+  const refresh = useCallback(async (explicit = false, fromSettings = false) => {
     if (!accessKey || inFlight.current || quickQueue.current) return;
     const seq = ++generation.current;
     try {
       const data = await api(accessKey); if (seq !== generation.current) return;
       setSnapshot(data); setLastSync(new Date());
-      if (explicit) { setError(""); setConflict(false); setDraftRevision(data.revision); setNotice("已加载最新计划。草稿已保留，请核对后重新保存。"); }
+      if (explicit) { setError(""); setConflict(false); setDraftRevision(data.revision); setNotice(fromSettings ? "已同步最新计划。" : "已加载最新计划。草稿已保留，请核对后重新保存。"); }
     } catch (e) {
       if (seq !== generation.current) return;
       const err = e as ApiError; setError(err.message);
@@ -229,6 +229,10 @@ export default function Planner() {
     if (window.confirm(task.kind === "goal" || task.kind === "weekly" ? `删除「${task.title}」？同时删除 ${count} 个子任务，包括每日清单中的关联记录。` : `删除「${task.title}」？此操作不可撤销。`)) void mutate({ type: "delete", id: task.id });
   }
 
+  function syncNow(fromSettings = false) {
+    if (quickQueue.current) void quickQueue.current.flush();
+    else void refresh(true, fromSettings);
+  }
   async function exportBackup() {
     if (quickQueue.current && snapshot) { download(snapshot.tasks); setNotice("已导出当前计划（包含待同步变更）。"); return; }
     if (inFlight.current) return; inFlight.current = true; setBusy(true);
@@ -481,7 +485,7 @@ export default function Planner() {
   if (!snapshot) return <main className="welcome"><div className="welcome-brand"><span className="brand-icon"><Image unoptimized src="/brand.svg?v=5" width={36} height={36} alt="" /></span><span>Cloud Plan</span></div><section className="welcome-copy"><div className="cloud-illustration" aria-hidden="true"><Cloud strokeWidth={1} /><span className="floating-check"><Check size={22} /></span><span className="orbit-dot" /></div><h1>让计划灵活，<br /><em>让生活轻盈。</em></h1><p className="welcome-intro">把要做的事记下来，专注于真正重要的事。</p><div className="welcome-demo" aria-label="静态示意任务"><header>今天的计划 <span>示意内容</span></header>{["整理学习笔记","完成个人作品集","傍晚散步"].map((title,i) => <div key={title}><span className={`demo-check ${i === 0 ? "done" : ""}`}>{i === 0 && <Check size={18}/>}</span><div className="demo-task-copy"><strong>{title}</strong><small><i/>{["个人学习","重要项目","生活"][i]}</small></div><time>{["09:00","14:00","19:00"][i]}</time><MoreHorizontal size={18}/></div>)}</div></section><form className="unlock-card" onSubmit={unlock}><span className="lock-symbol"><LockKeyhole size={26} /></span><h2>回到你的计划</h2><p>输入访问密钥，打开你的计划表。</p><label htmlFor="access-key">访问密钥</label><input id="access-key" type="password" autoComplete="off" autoFocus placeholder="输入你的 32 位访问密钥" value={keyInput} onChange={e => setKeyInput(e.target.value)} required minLength={32} maxLength={256} />{error && <p className="inline-error" role="alert">{error}</p>}<button className="primary wide" type="submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={17} /> : <ArrowRight className="unlock-arrow" size={22} />}打开计划表</button><p className="unlock-note"><Cloud size={20}/>同一密钥，多设备同步。</p>{accessKey && <button type="button" className="text-button" onClick={() => void refresh(true)}>重新连接已记住的密钥</button>}</form></main>;
   return <div className="app-shell">
     <aside className="sidebar"><a className="brand" href="#" onClick={e => { e.preventDefault(); setView("daily"); }}><span className="brand-icon"><Image unoptimized src="/brand.svg?v=5" width={36} height={36} alt="" /></span><span>Cloud Plan</span></a><div className="space-label">我的计划空间</div><nav ref={navigation} aria-label="主导航">{([{ id: "daily", text: "每日计划", icon: CalendarDays }, { id: "goals", text: "项目管理", icon: Grid2X2 }, { id: "habits", text: "21天习惯", icon: Sprout }, { id: "history", text: "工作记录", icon: History }, { id: "settings", text: "设置", icon: Settings }] as const).map(item => <button className={`nav-item ${view === item.id ? "active" : ""}`} key={item.id} aria-label={item.id === "habits" ? "21天习惯养成" : item.id === "settings" ? "设置与备份" : item.text} title={item.id === "habits" && habitReminders > 0 ? `${habitReminders} 个习惯待打卡` : undefined} aria-describedby={item.id === "habits" && habitReminders > 0 ? "habit-reminder-status" : undefined} aria-current={view === item.id ? "page" : undefined} onClick={() => setView(item.id)}><span className="nav-icon"><item.icon size={19} />{item.id === "habits" && habitReminders > 0 && <span className="habit-reminder-dot" aria-hidden="true"/>}</span><span>{item.text}</span>{item.id === "daily" && <small>{tasks.filter(t => isDailyTask(t) && t.plannedDate === today && !t.completedAt).length}</small>}</button>)}</nav><span id="habit-reminder-status" className="sr-only" role="status">{habitReminders > 0 ? `${habitReminders} 个习惯已到提醒时间，今日尚未打卡` : ""}</span><div className="sidebar-bottom"><div className="private-space"><span><LockKeyhole size={15} /></span><div>我的私人计划</div></div></div></aside>
-    <main className="main-panel"><header className="topbar"><span><span className="breadcrumb">Cloud Plan</span><ChevronRight size={13} />{{ daily: "每日计划", goals: "项目管理", habits: "21天习惯养成", history: "工作记录", settings: "设置与备份" }[view]}</span><button className={`sync-status ${error ? "sync-error" : ""}`} onClick={() => { if (quickQueue.current) void quickQueue.current.flush(); else void refresh(true); }} disabled={busy || !!error && queueCount > 0} title={queueCount ? "立即同步" : "刷新云端数据"}>{busy ? <LoaderCircle size={14} className="spin" /> : <Cloud size={14} />}<span>{busy ? "正在保存…" : error ? "连接异常" : queueCount ? <>待同步<span className="sync-delay">停止修改 30 秒后保存</span></> : "已同步"}</span><span className="status-dot" /></button></header>
+    <main className="main-panel"><header className="topbar"><span><span className="breadcrumb">Cloud Plan</span><ChevronRight size={13} />{{ daily: "每日计划", goals: "项目管理", habits: "21天习惯养成", history: "工作记录", settings: "设置与备份" }[view]}</span><button className={`sync-status ${error ? "sync-error" : ""}`} onClick={() => syncNow(view === "settings")} disabled={busy || !!error && queueCount > 0} title={queueCount ? "立即同步" : "刷新云端数据"}>{busy ? <LoaderCircle size={14} className="spin" /> : <Cloud size={14} />}<span>{busy ? "正在保存…" : error ? "连接异常" : queueCount ? <>待同步<span className="sync-delay">停止修改 30 秒后保存</span></> : "已同步"}</span><span className="status-dot" /></button></header>
       <div ref={content} className={`content view-${view} ${view === "goals" ? `goal-mode-${goalView}` : ""}`}>{queueCount > 0 && busy && <div className="notice" role="status">正在同步 {queueCount} 项操作，可继续修改计划。</div>}{errorBanner()}{notice && <div className="notice" role="status">{notice}<button className="icon-button" onClick={() => setNotice("")} aria-label="关闭提示"><X size={13} /></button></div>}
         <WorkTime selected={historyDate} onSelect={setHistoryDate} accessKey={accessKey} visible={view === "history"} open={() => setView("history")}>{view === "history" && <CompletionChart tasks={tasks} today={today} selected={historyDate} onSelect={setHistoryDate} kind={historyKind} onKindChange={setHistoryKind} />}</WorkTime><Habits onReminderChange={setHabitReminders} tasks={tasks} revision={snapshot.revision} disabled={disabled} visible={view === "habits"} open={() => setView("habits")} save={mutate} remove={remove} />{view === "daily" && <><div className="page-heading"><div className="daily-heading-copy">
           <h1>{selectedDate === today ? "今天" : selectedDate === shiftDate(today,1) ? "明天" : selectedDate === shiftDate(today,-1) ? "昨天" : new Date(selectedDate+"T12:00:00+08:00").toLocaleDateString("zh-CN",{weekday:"long",timeZone:"Asia/Shanghai"})}</h1>
@@ -544,7 +548,71 @@ export default function Planner() {
             </button>}
           </div>
           <div ref={tabs} className="goal-view-switch history-view-switch" role="group" aria-label="完成任务视图"><button aria-pressed={historyView === "time"} onClick={() => setHistoryView("time")}>时间</button><button aria-pressed={historyView === "project"} onClick={() => setHistoryView("project")}>项目</button></div><section id="completed-groups" ref={historyCard} className="task-card history-card">{!completed.length ? <div className="empty-state"><span className="empty-icon"><CheckCheck size={30} /></span><h3>{historyQuery ? "没有找到匹配的已完成任务" : historyDate || historyKind !== "all" ? "当前筛选下没有完成任务" : "这里会记下你的每一份努力"}</h3></div> : historyView === "project" ? completedByProject() : completedByTime()}</section></section>}
-        {view === "settings" && <><div className="page-heading"><div><h1>设置与备份</h1></div></div><div className="settings-grid"><section className="settings-card"><span className="settings-symbol"><Cloud size={38} /></span><div className="settings-label"><h2>云端同步</h2><p>在多设备间同步你的任务数据</p></div><dl><div><dt>同步状态</dt><dd><i className={`settings-connection-dot ${error ? "is-error" : ""}`}/>{error ? "需要重试" : "已连接云端"}</dd></div><div><dt>最近同步</dt><dd>{lastSync?.toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false }) ?? "—"}</dd></div><div><dt>日期时区</dt><dd>北京时间 UTC+8</dd></div><div><dt>任务数量</dt><dd>{tasks.length} 项</dd></div></dl><button className="secondary" disabled={busy} onClick={() => void refresh(true)}><RefreshCw size={15} />立即同步</button></section><section className="settings-card"><span className="settings-symbol"><Download size={36} /></span><div className="settings-label"><h2>备份与恢复</h2><p>导出备份或从备份文件恢复数据</p></div><p>导入会替换现有任务，并自动备份。工作时长需单独导出。</p><div className="backup-buttons"><button className="secondary" disabled={disabled} onClick={() => void exportBackup()}><Download size={15} />导出备份</button><button className="secondary" disabled={disabled} onClick={() => fileInput.current?.click()}><Upload size={15} />选择备份文件</button><input hidden ref={fileInput} type="file" accept=".json,application/json" onChange={e => { void previewImport(e.target.files?.[0]); e.target.value = ""; }} /></div>{importError && <p className="inline-error" role="alert">{importError}</p>}{importData && <div className="import-preview"><h3>备份校验通过</h3><p>{importData.tasks.length} 条任务 · {importData.tasks.filter(t => t.kind === "goal").length} 个项目 · {importData.tasks.filter(t => t.completedAt).length} 条已完成</p><p>导出于 {new Date(importData.exportedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}</p><button className="primary small" disabled={disabled} onClick={() => void restoreBackup()}>备份当前数据并替换</button><button className="text-button" onClick={() => setImportData(null)} disabled={busy}>取消</button></div>}</section><section className="settings-card key-card"><span className="settings-symbol"><KeyRound size={36} /></span><div className="settings-label"><h2>这台设备的访问密钥</h2><p>用于保护本机的数据访问</p></div><p className="key-note">忘记本机密钥不会删除云端任务。</p><button className="secondary" disabled={busy || queueCount > 0} onClick={forgetKey}><LogOut size={15} />忘记本机密钥</button><a className="text-button" href="/oauth/manage">管理 Dot 授权</a></section></div></>}
+        {view === "settings" && <>
+          <div className="page-heading"><div><h1>设置与备份</h1></div></div>
+          <div className="settings-grid">
+            <section className="settings-card" aria-labelledby="sync-heading">
+              <header>
+                <span className="settings-symbol"><Cloud size={24} aria-hidden="true" /></span>
+                <div><h2 id="sync-heading">云端同步</h2><p>在多台设备间同步计划</p></div>
+              </header>
+              <div className="settings-body sync-body">
+                <dl>
+                  <div><dt>同步状态</dt><dd role="status">
+                    <i aria-hidden="true" className={`settings-connection-dot ${error ? "is-error" : queueCount ? "is-pending" : ""}`}/>
+                    {error ? "需要重试" : queueCount ? busy ? "正在同步" : `${queueCount} 项待同步` : "已连接云端"}
+                  </dd></div>
+                  <div><dt>最近同步</dt><dd>{lastSync?.toLocaleTimeString("zh-CN", {timeZone:"Asia/Shanghai",hour12:false}) ?? "—"}</dd></div>
+                  <div><dt>日期时区</dt><dd>北京时间 UTC+8</dd></div>
+                  <div><dt>任务数量</dt><dd>{tasks.length} 项</dd></div>
+                </dl>
+                <button className="secondary" disabled={busy || (!!error && queueCount > 0)} onClick={()=>syncNow(true)}>
+                  <RefreshCw size={16} aria-hidden="true"/>立即同步
+                </button>
+              </div>
+            </section>
+            <section className="settings-card" aria-labelledby="backup-heading">
+              <header>
+                <span className="settings-symbol"><Download size={23} aria-hidden="true"/></span>
+                <div><h2 id="backup-heading">备份与恢复</h2><p>用 JSON 文件备份与恢复</p></div>
+              </header>
+              <div className="settings-body">
+                <div className="backup-buttons">
+                  <button className="secondary" disabled={disabled} onClick={()=>void exportBackup()}><Download size={16} aria-hidden="true"/>导出备份</button>
+                  <button className="secondary" disabled={disabled} onClick={()=>fileInput.current?.click()}><Upload size={16} aria-hidden="true"/>选择备份文件</button>
+                  <input hidden ref={fileInput} type="file" accept=".json,application/json" onChange={e=>{void previewImport(e.target.files?.[0]);e.target.value="";}}/>
+                </div>
+                <p>恢复时先下载当前备份，再替换云端任务。</p>
+                <button className="settings-link" onClick={()=>setView("history")}>前往工作记录单独导出时长<ArrowRight size={14} aria-hidden="true"/></button>
+                {importError && <p className="inline-error" role="alert">{importError}</p>}
+                {importData && <div className="import-preview">
+                  <h3>备份校验通过</h3>
+                  <p>{importData.tasks.length} 条任务 · {importData.tasks.filter(t=>t.kind==="goal").length} 个项目 · {importData.tasks.filter(t=>t.completedAt).length} 条已完成</p>
+                  <p>导出于 {new Date(importData.exportedAt).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"})}</p>
+                  {queueCount>0&&<p role="status">请先同步待保存的修改，再恢复备份。</p>}
+                  <div className="backup-buttons">
+                    <button className="primary small" disabled={disabled || busy || queueCount>0} onClick={()=>void restoreBackup()}>备份当前数据并替换</button>
+                    <button className="text-button" onClick={()=>setImportData(null)} disabled={busy}>取消</button>
+                  </div>
+                </div>}
+              </div>
+            </section>
+            <section className="settings-card" aria-labelledby="access-heading">
+              <header>
+                <span className="settings-symbol"><KeyRound size={23} aria-hidden="true"/></span>
+                <div><h2 id="access-heading">这台设备的访问密钥</h2><p>管理本机访问与应用授权</p></div>
+              </header>
+              <div className="settings-body access-body">
+                <div><p>下次访问需重新输入密钥，云端任务会保留。</p>
+                  <a className="settings-link" href="/oauth/manage">管理 Dot 授权<ArrowUpRight size={15} aria-hidden="true"/></a>
+                </div>
+                <button className="secondary forget-key" disabled={busy || queueCount>0} onClick={forgetKey}>
+                  <LogOut size={16} aria-hidden="true"/>忘记本机密钥
+                </button>
+              </div>
+            </section>
+          </div>
+        </>}
 
       </div>
     </main>

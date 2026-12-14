@@ -1302,14 +1302,14 @@ h1,h2,h3 {
   grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 24px
 }
-.habit-card,.habit-editor,.completion-chart,.settings-card {
+.habit-card,.habit-editor,.completion-chart {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 6px;
   box-shadow: none;
   padding: 24px
 }
-.habit-card h2,.settings-card h2,.chart-heading h2 {
+.habit-card h2,.chart-heading h2 {
   font-size: 22px;
   font-weight: 650
 }
@@ -1540,91 +1540,6 @@ h1,h2,h3 {
   display: flex;
   align-items: center;
   gap: 8px
-}
-.settings-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 0 32px;
-  padding-inline: 32px
-}
-.settings-card {
-  display: grid;
-  align-items: start;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  position: relative;
-  grid-template-columns: 68px minmax(0,calc(35% - 68px)) minmax(0,1fr) 160px;
-  padding: 30px 0;
-  gap: 16px 24px
-}
-.settings-card:last-child {
-  border: 0
-}
-.settings-symbol {
-  margin: 0;
-  background: var(--sky);
-  color: var(--green);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 68px;
-  height: 68px;
-  border-radius: 12px
-}
-.settings-card h2 {
-  padding-top: 8px;
-  margin-bottom: 0
-}
-.settings-card dl {
-  margin: 0
-}
-.settings-card dl>div {
-  display: grid;
-  border-bottom: 1px solid var(--line)
-}
-.settings-card dt,.settings-card dd,.settings-card p {
-  font-size: 14px;
-  color: var(--muted)
-}
-.settings-card dd {
-  color: var(--ink)
-}
-.settings-card>.backup-buttons {
-  grid-column: 3/5;
-  grid-row: 1;
-  justify-content: flex-start;
-  margin-left: 0;
-  gap: 18px;
-  margin-top: 0;
-  align-self: start;
-  padding-left: 0
-}
-.settings-card>p {
-  grid-column: 3/5;
-  grid-row: 2;
-  font-size: 16px
-}
-.settings-card>.import-preview,.settings-card>.inline-error {
-  grid-column: 3/5
-}
-.key-card>div {
-  display: block
-}
-.key-card p {
-  grid-column: 3;
-  grid-row: 1;
-  padding-top: 12px
-}
-.key-card>.secondary {
-  grid-column: 4;
-  grid-row: 1;
-  border-color: #ff6565;
-  color: #da3030
 }
 /* Unlock and forms */
 .welcome {
@@ -2099,16 +2014,6 @@ h1,h2,h3 {
   font-size: 24px;
   font-weight: 700
 }
-.settings-card dt,.settings-card dd {
-  font-size: 17px
-}
-.settings-card dl>div {
-  padding-block: 10px;
-  padding: 12px 0;
-  gap: 16px;
-  grid-template-columns: 118px minmax(0,1fr);
-  margin: 0
-}
 .records-panel {
   background: #fff;
   border: 1px solid var(--line);
@@ -2542,53 +2447,6 @@ h1,h2,h3 {
 .chart-label,.chart-scale {
   font-size: 13px
 }
-.settings-card::before {
-  content: "";
-  position: absolute;
-  left: 35%;
-  top: 28px;
-  bottom: 28px;
-  width: 1px;
-  background: var(--line-structure)
-}
-.settings-label h2 {
-  font-size: 24px;
-  font-weight: 700;
-  padding: 8px 0 10px
-}
-.settings-label p {
-  font-size: 16px;
-  line-height: 1.7;
-  margin-top: 0
-}
-.settings-card dl>div:last-child {
-  border-bottom: 0
-}
-.settings-card>.secondary {
-  font-size: 16px;
-  min-width: 144px
-}
-.settings-connection-dot {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #19b26c;
-  margin-right: 14px
-}
-.settings-connection-dot.is-error {
-  background: #c65040
-}
-.key-card .settings-label p {
-  grid-column: auto;
-  grid-row: auto;
-  padding: 0
-}
-.key-card>.key-note {
-  grid-column: 3;
-  grid-row: 1;
-  padding: 18px 0
-}
 .demo-task-copy {
   flex: 1
 }
@@ -2645,15 +2503,6 @@ h1,h2,h3 {
 }
 .task-row:hover .task-focus-toggle,.task-focus-toggle:focus-visible {
   opacity: 1
-}
-.backup-buttons .secondary {
-  font-size: 17px;
-  min-height: 52px;
-  padding: 10px 20px
-}
-.backup-buttons .secondary>svg {
-  width: 23px;
-  height: 23px
 }
 .project-timeline .project-completion {
   width: 250px;
@@ -2809,19 +2658,6 @@ h1,h2,h3 {
 .project-deadline {
   width: 90px
 }
-.settings-card {
-  grid-template-columns: 48px minmax(150px,1fr) minmax(220px,1.5fr);
-  gap: 16px
-}
-.settings-card>.secondary {
-  grid-column: 3
-}
-.settings-card>.backup-buttons,.settings-card>p,.settings-card>.import-preview {
-  grid-column: 3
-}
-.key-card>.secondary {
-  grid-row: 2
-}
 .records-charts {
   grid-template-columns: 1fr
 }
@@ -2834,15 +2670,6 @@ h1,h2,h3 {
 }
 .projects-list .project-completion,.row-progress {
   width: 130px
-}
-.settings-card::before {
-  display: none
-}
-.settings-label {
-  display: contents
-}
-.settings-label p {
-  display: none
 }
 .project-table-heading {
   grid-template-columns: minmax(0,1fr) 130px 90px 170px
@@ -2904,13 +2731,6 @@ h1,h2,h3 {
 }
 .habits-grid {
   grid-template-columns: 1fr
-}
-.settings-card {
-  grid-template-columns: 48px 1fr
-}
-.settings-card dl,.settings-card>.backup-buttons,.settings-card>p,.settings-card>.import-preview,.settings-card>.secondary,.key-card p,.key-card>.secondary {
-  grid-column: 2;
-  grid-row: auto
 }
 .project-completion {
   width: 145px
@@ -3313,24 +3133,6 @@ h1,h2,h3 {
 .history-filter {
   flex-wrap: wrap
 }
-.settings-grid {
-  padding: 0 16px
-}
-.settings-card {
-  padding: 24px 0;
-  grid-template-columns: 44px minmax(0,1fr);
-  gap: 12px
-}
-.settings-card h2 {
-  font-size: 20px
-}
-.settings-symbol {
-  width: 44px;
-  height: 44px
-}
-.settings-card dl,.settings-card>.backup-buttons,.settings-card>p,.settings-card>.import-preview,.settings-card>.secondary,.key-card p,.key-card>.secondary {
-  grid-column: 1/-1
-}
 .welcome {
   display: flex;
   flex-direction: column
@@ -3418,22 +3220,6 @@ h1,h2,h3 {
   padding: 0;
   font-size: 12px
 }
-.settings-symbol>svg {
-  width: 28px;
-  height: 28px
-}
-.settings-label h2 {
-  font-size: 20px;
-  padding: 4px 0
-}
-.key-card>.key-note {
-  grid-column: 1/-1;
-  grid-row: auto;
-  padding: 0
-}
-.key-card>div {
-  display: contents
-}
 .welcome-copy>.welcome-intro {
   font-size: 16px
 }
@@ -3511,9 +3297,6 @@ h1,h2,h3 {
 }
 .records-panel .history-filter {
   margin-left: 0
-}
-.settings-card dt,.settings-card dd {
-  font-size: 14px
 }
 .habit-symbol {
   width: 40px;
@@ -3815,21 +3598,6 @@ h1,h2,h3 {
  .view-history .work-summary { padding-block: 16px; }
  .view-history .chart-frame { margin-top: 18px; }
  .view-history .work-days { margin-top: 12px; padding-top: 10px; }
-}
-
-/* Settings review: shared column alignment and balanced section controls. */
-.view-settings .settings-label p { font-size: 17px; }
-.view-settings .settings-card>.backup-buttons .secondary { min-height: 54px; }
-@media(min-width:1201px) {
- .content.view-settings { padding-top: 46px; }
- .view-settings .settings-card { grid-template-columns: 68px minmax(0,calc(33.6% - 68px)) minmax(0,1fr) 160px; }
- .view-settings .settings-card:before { left: 33.6%; }
- .view-settings .settings-symbol,.view-settings .settings-label { margin-top: 16px; }
- .view-settings .settings-card>.backup-buttons { margin-top: 12px; gap: 18px; }
- .view-settings .backup-buttons .secondary:first-child { min-width: 185px; }
- .view-settings .backup-buttons .secondary:nth-child(2) { min-width: 240px; }
- .view-settings .settings-card>.secondary { margin-top: 8px; }
- .view-settings .settings-card dt,.view-settings .settings-card dd { font-size: 17px; }
 }
 
 /* Welcome review: match the approved hero and static task proportions. */
