@@ -370,3 +370,33 @@ test("自然周、自然月按范围截断，跨年与闰日正确，同期不�
   assert.throws(()=>applyOperation([saved],{type:"edit",id:h.id,changes:{plannedDate:"2024-02-11"}},3));
   assert.deepEqual(backupSchema.parse(makeBackup([saved])).tasks,[saved]);
 });
+
+test("不限次数与有限目标均只在连续漏掉两个完整周期后重启",()=>{
+  for(const [cycle,start,one,two] of [
+    ["day","2024-01-01","2024-01-03","2024-01-04"],
+    ["week","2024-01-06","2024-01-15","2024-01-22"],
+    ["month","2024-01-31","2024-03-31","2024-04-01"]
+  ] as const){
+    for(const target of [null,2,1]){
+      const h=task({kind:"habit",plannedDate:start,dueDate:null,habit:{cycle,target,checks:[start],reminder:null}});
+      const update=(day:string)=>promoteUrgency([h],5,day+"T00:00Z")[0];
+      assert.equal(update(one),h);
+      const reset=update(two);
+      if(target===1)assert.equal(reset,h);
+      else{
+        assert.deepEqual(reset.habit?.checks,[]);
+        assert.equal(reset.plannedDate,two);
+        assert.equal(reset.habit?.target,target);
+        assert.equal(backupSchema.parse(makeBackup([reset])).tasks[0].habit?.target,target);
+      }
+    }
+  }
+});
+test("漏一期顺延，达标后不再重启，长时间离线重启保留当期新打卡",()=>{
+  const h=task({kind:"habit",plannedDate:"2024-01-01",dueDate:null,habit:{cycle:"day",target:2,checks:["2024-01-01"],reminder:null}});
+  assert.equal(habitSchedule(h,"2024-01-03").end,"2024-01-03");
+  const done=applyOperation([h],{type:"habitCheck",id:h.id,date:"2024-01-03",done:true},2,"2024-01-03T00:00Z")[0];
+  assert.equal(promoteUrgency([done],3)[0],done);
+  const late=applyOperation([h],{type:"habitCheck",id:h.id,date:"2024-01-08",done:true},2,"2024-01-08T00:00Z")[0];
+  assert.deepEqual(promoteUrgency([late],3,"2024-01-08T00:00Z")[0].habit?.checks,["2024-01-08"]);
+});

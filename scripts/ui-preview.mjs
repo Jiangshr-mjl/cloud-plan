@@ -13,6 +13,8 @@ http.createServer(async(req,res)=>{try{
  if(req.headers.host!==`127.0.0.1:${port}`&&req.headers.host!==`localhost:${port}`){res.writeHead(403);res.end();return;}
  if(url.pathname==='/api/planner'){
   if(req.method==='POST'){let raw='';for await(const c of req){raw+=c;if(raw.length>2e6)throw Error('request too large');}const body=JSON.parse(raw);if(body.revision!==state.revision)return json(res,{error:'数据版本已改变，请重新载入'},409);state={revision:state.revision+1,tasks:promoteUrgency(applyOperation(state.tasks,body.operation,state.revision+1),state.revision+1)};}
+  const refreshed=promoteUrgency(state.tasks,state.revision+1);
+  if(refreshed!==state.tasks)state={revision:state.revision+1,tasks:refreshed};
   return json(res,state);
  }
  if(url.pathname==='/api/work-time')return json(res,{days:Array.from({length:7},(_,i)=>({day:day(-i),seconds:[9600,14400,10800,7200,12600,5400,9000][i]}))});

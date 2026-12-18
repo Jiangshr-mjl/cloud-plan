@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Bell,BookOpen,CalendarDays,Check,MoreHorizontal,PersonStanding,Plus,Sprout,X} from 'lucide-react';
 import {beijingDate,habitChecked,habitSchedule,type Task,type Operation} from '@/lib/planner';
 type Props={tasks:Task[];revision:number;disabled:boolean;visible:boolean;open:()=>void;onReminderChange:(count:number)=>void;save:(op:Operation,after?:()=>void,revision?:number)=>Promise<void>;remove:(task:Task)=>void};
-type Draft={id:string;title:string;notes:string;start:string;end:string;cycle:"day"|"week"|"month";reminder:string;isNew:boolean;revision:number};
+type Draft={id:string;title:string;notes:string;count:string;cycle:"day"|"week"|"month";reminder:string;isNew:boolean;revision:number};
 export default function Habits({tasks,revision,disabled,visible,open,onReminderChange,save,remove}:Props){
  const [pages,setPages]=useState<Record<string,number>>({});
  const [hideReminder,setHideReminder]=useState(false);
@@ -27,14 +27,18 @@ export default function Habits({tasks,revision,disabled,visible,open,onReminderC
  useEffect(()=>{if(!notifications||!('Notification' in window)||Notification.permission!=='granted')return;for(const t of due){const key=`cloud-plan.habit-reminded:${t.id}:${today}`;if(notified.current.has(key))continue;try{if(localStorage.getItem(key))continue;const n=new Notification('Cloud Plan · 打卡提醒',{body:'还有未完成的打卡。',icon:'/icons/cloud-plan-192.png',tag:key});n.onclick=()=>{window.focus();open();n.close();};notified.current.add(key);localStorage.setItem(key,'1');}catch{queueMicrotask(()=>setMessage('浏览器暂时无法发送通知，请查看页面内提醒。'));}}},[notifications,today,due,open]);
  useEffect(()=>{const guard=(e:BeforeUnloadEvent)=>{if(draft){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',guard);return()=>window.removeEventListener('beforeunload',guard);},[draft]);
  async function toggleNotifications(){if(notifications){setNotifications(false);try{localStorage.removeItem('cloud-plan.habit-notifications');}catch{}return;}if(!('Notification' in window)){setMessage('此浏览器不支持通知，页面内提醒仍可使用。');return;}try{const permission=await Notification.requestPermission();if(permission==='granted'){setNotifications(true);localStorage.setItem('cloud-plan.habit-notifications','true');setMessage('已开启本机浏览器通知。');}else setMessage('未获得通知权限，页面内提醒仍可使用。可在浏览器网站设置中调整。');}catch{setMessage('无法开启浏览器通知，请使用页面内提醒。');}}
- function edit(task?:Task){setDraft({id:task?.id??crypto.randomUUID(),title:task?.title??'',notes:task?.notes??'',start:task?.plannedDate??today,end:task?habitSchedule(task).end:'',cycle:task?.habit?.cycle??'day',reminder:task?.habit?.reminder??(task?'':'20:00'),isNew:!task,revision});}
- function submit(e:React.FormEvent){e.preventDefault();if(!draft||disabled||draftError)return;const task=habits.find(t=>t.id===draft.id);const habit={endDate:draft.end,cycle:draft.cycle,checks:task?.habit?.checks??[],reminder:draft.reminder||null};const values={title:draft.title.trim(),notes:draft.notes,plannedDate:draft.start,habit};const operation:Operation=draft.isNew?{type:'create',task:{...values,id:draft.id,kind:'habit',parentId:null,dueDate:null,important:false,urgent:false,order:habits.length}}:{type:'edit',id:draft.id,changes:values};void save(operation,()=>{setPages({});setDraft(null)},draft.revision);}
- const existingChecks=habits.find(t=>t.id===draft?.id)?.habit?.checks??[];
+ function edit(task?:Task){setDraft({id:task?.id??crypto.randomUUID(),title:task?.title??'',notes:task?.notes??'',count:task?String(habitSchedule(task).goal??''):'',cycle:task?.habit?.cycle??'day',reminder:task?.habit?.reminder??(task?'':'20:00'),isNew:!task,revision});}
+ function submit(e:React.FormEvent){e.preventDefault();if(!draft||disabled||draftError)return;const task=habits.find(t=>t.id===draft.id);const habit={...draftPlan,cycle:draft.cycle,checks:task?.habit?.checks??[],reminder:draft.reminder||null};const values={title:draft.title.trim(),notes:draft.notes,plannedDate:task?.plannedDate??beijingDate(),habit};const operation:Operation=draft.isNew?{type:'create',task:{...values,id:draft.id,kind:'habit',parentId:null,dueDate:null,important:false,urgent:false,order:habits.length}}:{type:'edit',id:draft.id,changes:values};void save(operation,()=>{setPages({});setDraft(null)},draft.revision);}
+ const editing=habits.find(t=>t.id===draft?.id);
+ const existingChecks=editing?.habit?.checks??[];
+ const target=draft?.count?Number(draft.count):null;
+ const legacy=editing && editing.habit?.target===undefined && target===habitSchedule(editing).goal && draft?.cycle===habitSchedule(editing).cycle;
+ const draftPlan=legacy ? {endDate:editing.habit?.endDate} : {target};
  const draftError=(()=>{
-   if(!draft?.start||!draft.end)return '';
-   if(draft.end<draft.start)return '结束日期不能早于开始日期';
-   if(existingChecks.some(d=>d<draft.start||d>draft.end))return '日期范围需包含已有打卡记录';
-   const {index}=habitSchedule({plannedDate:draft.start,habit:{checks:existingChecks,reminder:null,cycle:draft.cycle,endDate:draft.end}});
+   if(!draft)return '';
+   if(target!==null && (!Number.isSafeInteger(target)||target<1))return '请输入正整数，或留空不限次数';
+   if(target!==null && target<existingChecks.length)return '打卡次数不能少于已打卡次数';
+   const {index}=habitSchedule({plannedDate:editing?.plannedDate??today,habit:{checks:existingChecks,reminder:null,cycle:draft.cycle,...draftPlan}});
    return new Set(existingChecks.map(index)).size<existingChecks.length?'所选周期内已有多次打卡，请先撤销重复记录或选择更短的周期。':'';
  })();
  return <>{visible&&<>
@@ -54,14 +58,14 @@ export default function Habits({tasks,revision,disabled,visible,open,onReminderC
        <button className="secondary" onClick={()=>void toggleNotifications()}>{notifications?'关闭本机通知':'开启浏览器通知'}</button>
        <button className="icon-button" aria-label="收起提醒说明" onClick={()=>setHideReminder(true)}><X size={17}/></button>
      </div>}
-   {message&&<p className="notice" role="status">{message}</p>}{draft&&<form ref={editor} className="habit-editor" onSubmit={submit}><h2>{draft.isNew?'新建打卡':'编辑打卡'}</h2><label>打卡名称<input required maxLength={160} value={draft.title} placeholder="例如：每天阅读 20 分钟" onChange={e=>setDraft({...draft,title:e.target.value})}/></label><label>行动说明<textarea maxLength={10000} value={draft.notes} placeholder="把目标写具体一点" onChange={e=>setDraft({...draft,notes:e.target.value})}/></label><div className="habit-fields"><label>开始日期<input type="date" required min="1900-01-01" max="2200-12-31" value={draft.start} onChange={e=>setDraft({...draft,start:e.target.value})}/></label>
-     <label>结束日期<input type="date" required min={draft.start||"1900-01-01"} max="2200-12-31" value={draft.end} onChange={e=>setDraft({...draft,end:e.target.value})}/></label>
+   {message&&<p className="notice" role="status">{message}</p>}{draft&&<form ref={editor} className="habit-editor" onSubmit={submit}><h2>{draft.isNew?'新建打卡':'编辑打卡'}</h2><label>打卡名称<input required maxLength={160} value={draft.title} placeholder="例如：每天阅读 20 分钟" onChange={e=>setDraft({...draft,title:e.target.value})}/></label><label>行动说明<textarea maxLength={10000} value={draft.notes} placeholder="把目标写具体一点" onChange={e=>setDraft({...draft,notes:e.target.value})}/></label><div className="habit-fields">
+     <label>打卡次数（选填）<input type="number" min="1" step="1" inputMode="numeric" placeholder="留空则一直打卡" value={draft.count} onChange={e=>setDraft({...draft,count:e.target.value})}/></label>
      <label>打卡周期<select value={draft.cycle} onChange={e=>setDraft({...draft,cycle:e.target.value as Draft["cycle"]})}>
        <option value="day">每日一次</option><option value="week">每周一次（周一至周日）</option><option value="month">每月一次（自然月）</option>
      </select></label>
-     <label>每天提醒时间（选填）<input type="time" value={draft.reminder} onChange={e=>setDraft({...draft,reminder:e.target.value})}/></label></div>{draftError&&<p role="alert">{draftError}</p>}{draft.revision!==revision&&<button type="button" className="text-button" disabled={disabled} onClick={()=>setDraft({...draft,revision})}>使用最新版本重试（保留输入）</button>}<div className="habit-editor-actions"><button className="primary" disabled={disabled||!!draftError||!draft.title.trim()}>保存打卡</button><button type="button" className="secondary" disabled={disabled} onClick={()=>{if(confirm('放弃未保存的打卡输入？'))setDraft(null);}}>取消</button></div></form>}
+     <label>每天提醒时间（选填）<input type="time" value={draft.reminder} onChange={e=>setDraft({...draft,reminder:e.target.value})}/></label></div>{!legacy&&<p className="restart-note">从{draft.isNew?"今天":"开始日期"}起，连续两{draft.cycle==="day"?"天":draft.cycle==="week"?"周":"个月"}未打卡，次数归零，重新开始。</p>}{draftError&&<p role="alert">{draftError}</p>}{draft.revision!==revision&&<button type="button" className="text-button" disabled={disabled} onClick={()=>setDraft({...draft,revision})}>使用最新版本重试（保留输入）</button>}<div className="habit-editor-actions"><button className="primary" disabled={disabled||!!draftError||!draft.title.trim()}>保存打卡</button><button type="button" className="secondary" disabled={disabled} onClick={()=>{if(confirm('放弃未保存的打卡输入？'))setDraft(null);}}>取消</button></div></form>}
    <div className="habits-grid">{habits.map(t=>{
-     const {start,end,index,total,first,last,cycle}=habitSchedule(t);
+     const {start,end,index,total,goal,first,last,cycle}=habitSchedule(t,today);
      const checks=t.habit!.checks;
      const slots=new Set(checks.map(index));
      const current=index(today);
@@ -70,25 +74,26 @@ export default function Habits({tasks,revision,disabled,visible,open,onReminderC
      const nowLabel={day:'今日',week:'本周',month:'本月'}[cycle];
      const page=Math.min(Math.floor((total-1)/21),Math.max(0,pages[t.id]??Math.floor(current/21)));
      const offset=page*21;
-     const percent=checks.length===total?100:Math.min(99,Math.round(checks.length/total*100));
+     const complete=checks.length===goal;
+     const percent=goal===null?null:complete?100:Math.min(99,Math.round(checks.length/goal*100));
      const SymbolIcon=/阅读|读书|学习/.test(t.title)?BookOpen:/运动|活动|跑步|散步|健身/.test(t.title)?PersonStanding:Sprout;
-     const state=checks.length===total?'打卡完成':today<start?'尚未开始':today>end?'周期结束 · 可补打':'';
+     const state=complete?'打卡完成':today<start?'尚未开始':today>end?'周期结束 · 可补打':'';
      return <section className="habit-card" key={t.id} aria-label={t.title}>
        <div className="habit-card-heading">
          <span className="habit-symbol"><SymbolIcon size={24} aria-hidden="true"/></span>
          <div><h2>{t.title}</h2>{t.notes&&<p className="habit-notes">{t.notes}</p>}</div>
        </div>
        <p className="habit-meta">
-         <span><CalendarDays size={15} aria-hidden="true"/><time dateTime={start}>{start}</time> – <time dateTime={end}>{end}</time></span>
+         <span><CalendarDays size={15} aria-hidden="true"/><time dateTime={start}>{start}</time>{t.habit!.target===undefined?<> – <time dateTime={end}>{end}</time></>:' 起'}</span>
          <span>每{unit}一次</span>
          <span><Bell size={14} aria-hidden="true"/>{t.habit?.reminder?`每天 ${t.habit.reminder} 提醒`:'提醒关闭'}</span>
        </p>
        <div className="habit-progress">
-         <span aria-label={`已打卡 ${checks.length} / ${total} ${unit}`}><b>{checks.length}</b> / {total} {unit}</span>
+         <span>已打卡 <b>{checks.length}</b>{goal===null?' 次 · 不限次数':` / ${goal} 次`}</span>
          {state&&<span className="habit-cycle-state">{state}</span>}
-         <strong>{percent}%</strong>
+         {percent!==null&&<strong>{percent}%</strong>}
        </div>
-       <div className="thin-progress"><span style={{transform:`scaleX(${checks.length/total})`}}/></div>
+       {goal!==null&&<div className="thin-progress"><span style={{transform:`scaleX(${checks.length/goal})`}}/></div>}
        {total>21&&<div className="habit-paging">
          <button className="text-button" disabled={!page} onClick={()=>setPages({...pages,[t.id]:page-1})}>上一页</button>
          <span>{first(offset)} 至 {last(Math.min(total-1,offset+20))}</span>
@@ -100,7 +105,7 @@ export default function Habits({tasks,revision,disabled,visible,open,onReminderC
          const range=cycle==='day'?date:date+' 至 '+last(i);
          const action=done?'撤销打卡':missed?'补打':date>today?'尚未到来':'打卡';
          return <button type="button" key={date} className={`${done?'done':''} ${currentSlot?'today':''} ${missed?'missed':''}`}
-           disabled={disabled||date>today} aria-pressed={done} aria-current={currentSlot?'date':undefined}
+           disabled={disabled||date>today||(complete&&!done)} aria-pressed={done} aria-current={currentSlot?'date':undefined}
            aria-label={`${t.title} ${range} ${action}`} title={`${range} · ${action}`}
            onClick={()=>{if(done&&!confirm(`撤销 ${range} 的打卡？`))return;void save({type:'habitCheck',id:t.id,date:currentSlot?today:date,done:!done});}}>
            <span className="habit-day-face"><b>{total>999?date.slice(2,4)+"年":i+1}</b>
@@ -110,7 +115,7 @@ export default function Habits({tasks,revision,disabled,visible,open,onReminderC
          </button>;
        })}</div>
        <div className="habit-actions">
-         {active&&<button className={`primary small ${checked?'is-checked':''}`} disabled={disabled||checked}
+         {active&&(!complete||checked)&&<button className={`primary small ${checked?'is-checked':''}`} disabled={disabled||checked}
            onClick={()=>void save({type:'habitCheck',id:t.id,date:today,done:true})}>
            <Check size={17} aria-hidden="true"/>{nowLabel+(checked?'已打卡':'打卡')}
          </button>}

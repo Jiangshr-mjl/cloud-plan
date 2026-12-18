@@ -114,3 +114,9 @@
 
 .view-habits .habit-fields label { margin:0; }
 .view-habits .habit-editor [role="alert"] { color:#a33126; font-size:14px; }
+
+.view-habits .habit-editor .restart-note { font-size:13px; color:var(--muted); margin-top:12px; }
+.view-habits .habit-progress + .habit-days { margin-top:10px; }
+@media(min-width:851px) {
+  .view-habits .habit-fields { grid-template-columns:1fr 1.4fr 1fr; }
+}

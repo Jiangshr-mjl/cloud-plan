@@ -7,7 +7,7 @@ export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value =
 export const taskSchema = z.object({
   id: z.string().uuid(),
   kind: z.enum(["daily", "goal", "step", "weekly", "habit"]),
-  habit: z.object({endDate:dateSchema.optional(),cycle:z.enum(["day","week","month"]).optional(),checks:z.array(dateSchema),reminder:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable()}).strict().optional(),
+  habit: z.object({target:z.number().int().positive().nullable().optional(),endDate:dateSchema.optional(),cycle:z.enum(["day","week","month"]).optional(),checks:z.array(dateSchema),reminder:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable()}).strict().optional(),
   parentId: z.string().uuid().nullable(),
   title: z.string().trim().min(1, "请填写任务名称").max(160),
   notes: z.string().max(10000),
@@ -40,7 +40,7 @@ export const tasksSchema = z.array(taskSchema).max(10000).superRefine((tasks, ct
       if(t.habit && t.plannedDate) {
         const {end,index}=habitSchedule(t);
         const today=beijingDate();
-        if(end<t.plannedDate || end>"2200-12-31" || new Set(t.habit.checks.map(index)).size !== t.habit.checks.length ||
+        if((t.habit.target!==undefined && t.habit.endDate) || (t.habit.target!=null && t.habit.checks.length>t.habit.target) || end<t.plannedDate || end>"2200-12-31" || new Set(t.habit.checks.map(index)).size !== t.habit.checks.length ||
           t.habit.checks.some(d=>d<t.plannedDate! || d>end || d>today)) ctx.addIssue({code:"custom",message:"请保留已有打卡日期，每个周期只能打卡一次"});
       }
     } else if(t.habit) ctx.addIssue({code:"custom",message:"仅习惯可保存打卡记录"});
@@ -117,11 +117,14 @@ export function applyOperation(tasks: Task[], op: Operation, revision: number, n
     }
     case "habitCheck": {
       const task=find(op.id); const date=beijingDate(new Date(now));
-      if(task.kind!=="habit" || !task.habit || !task.plannedDate || op.date<task.plannedDate || op.date>habitSchedule(task).end || op.date>date) throw new Error("只能为计划内已到来的日期打卡");
+      if(task.kind!=="habit" || !task.habit || !task.plannedDate || op.date<task.plannedDate || op.date>habitSchedule(task,date).end || op.date>date) throw new Error("只能为计划内已到来的日期打卡");
       const {index}=habitSchedule(task);
       const checks=new Set(task.habit.checks);
       const existing=task.habit.checks.find(d=>index(d)===index(op.date));
-      if(op.done && !existing) checks.add(op.date);
+      if(op.done && !existing) {
+        if(task.habit.target!=null && checks.size>=task.habit.target) throw new Error("已达到打卡次数");
+        checks.add(op.date);
+      }
       if(!op.done && existing) checks.delete(existing);
       task.habit={...task.habit,checks:[...checks].sort()};touch(task);break;
     }
@@ -158,6 +161,25 @@ export function promoteUrgency(tasks: Task[], revision: number, now = new Date()
   const today = beijingDate(new Date(now));
   let changed = false;
   const next = tasks.map(task => {
+    if(task.kind==="habit" && task.habit && task.habit.target!==undefined && task.plannedDate){
+      const {checks,target}=task.habit;
+      const {index,first}=habitSchedule(task,today);
+      // Count only closed periods. A late sync may already contain checks after a break.
+      let previous=-1, restart=0;
+      for(const slot of checks.map(index).sort((a,b)=>a-b)){
+        const missed=slot-previous-1;
+        if(missed>=2) restart=previous+1+2*Math.floor(missed/2);
+        previous=slot;
+      }
+      const completed=target!==null && checks.filter(d=>index(d)>=restart).length>=target;
+      const missed=index(today)-previous-1;
+      if(!completed && missed>=2) restart=previous+1+2*Math.floor(missed/2);
+      if(restart){
+        changed=true;
+        const plannedDate=first(restart);
+        return {...task,plannedDate,habit:{...task.habit,checks:checks.filter(d=>d>=plannedDate)},version:revision,updatedAt:now};
+      }
+    }
     if ((task.kind !== "goal" && task.kind !== "step") || task.completedAt || task.urgent || task.manualQuadrant || !task.dueDate) return task;
     const days = (Date.parse(task.dueDate) - Date.parse(today)) / 86400000;
     if (days > (task.important ? 7 : 3)) return task;
@@ -179,9 +201,9 @@ export function descendantIds(tasks: Task[], id: string) {
 }
 
 // Older backups only stored a start date and 21 daily slots.
-export function habitSchedule(task: Pick<Task,"plannedDate"|"habit">) {
+export function habitSchedule(task: Pick<Task,"plannedDate"|"habit">,today=beijingDate()) {
   const start=task.plannedDate!;
-  const end=task.habit?.endDate ?? habitDate(start,20);
+  const target=task.habit?.target;
   const cycle=task.habit?.cycle ?? "day";
   const anchor=cycle==="week" ? weekStart(start) : start;
   const month=(d:string)=>Number(d.slice(0,4))*12+Number(d.slice(5,7))-1;
@@ -194,9 +216,21 @@ export function habitSchedule(task: Pick<Task,"plannedDate"|"habit">) {
     const m=month(start)+i;
     return new Date(Date.UTC(Math.floor(m/12),m%12,1)).toISOString().slice(0,10);
   };
-  const total=index(end)+1;
-  const last=(i:number)=>i===total-1 ? end : habitDate(first(i+1),-1);
-  return {start,end,cycle,total,index,first,last};
+  // Legacy ranges keep their original end. A null target means ongoing.
+  const checks=task.habit?.checks??[];
+  const current=Math.max(0,index(today));
+  const complete=target!=null && checks.length>=target;
+  const latest=checks.reduce((n,d)=>Math.max(n,index(d)),-1);
+  const elapsed=Math.max(current,latest+1);
+  const slots=complete ? latest+1 : target===null ? 7*(Math.floor(current/7)+1)
+    : elapsed+(target??0)-checks.length;
+  const limit="2200-12-31";
+  const end=target===undefined ? task.habit?.endDate ?? habitDate(start,20)
+    : target===null || slots>index(limit) ? limit : habitDate(first(slots),-1);
+  const total=target===null ? Math.min(slots,index(limit)+1) : index(end)+1;
+  const goal=target===undefined ? total : target;
+  const last=(i:number)=>i===total-1 && target!==null ? end : habitDate(first(i+1),-1);
+  return {start,end,cycle,total,goal,index,first,last};
 }
 
 export function habitChecked(task:Task,date:string){
