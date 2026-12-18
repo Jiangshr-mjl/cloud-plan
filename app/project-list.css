@@ -74,8 +74,6 @@
   .goal-mode-list .projects-list .task-row>.check-button { grid-column:1; margin:0; }
   .goal-mode-list .projects-list .project-settings>summary { top:-51px; }
   .goal-mode-list .projects-list .project-settings[open] { padding:6px 0 12px; }
-  .goal-mode-list .projects-list .project-card>summary .project-drag-handle { width:28px; min-width:28px; left:-27px; }
-  .goal-mode-list .projects-list .project-content .project-card>summary .project-drag-handle { left:-54px; }
   .goal-mode-list .projects-list .project-content .project-card>summary .project-chevron { top:21px; }
   .goal-mode-list .project-card .project-card .project-card .project-content { padding-left:24px; }
 }
@@ -87,8 +85,7 @@
   }
   .goal-mode-list .projects-list .project-card>summary>.project-chevron { position:static; grid-column:1; grid-row:1; }
   .goal-mode-list .projects-list .project-card>summary>.lucide-folder { grid-column:2; grid-row:1; width:20px; height:20px; margin:0; }
-  .goal-mode-list .projects-list .project-card>summary>strong { grid-column:3/5; grid-row:1; font-size:16px; }
-  .goal-mode-list .projects-list .project-card>summary>.project-drag-handle { grid-column:5; grid-row:1; position:static; width:44px; margin:0; }
+  .goal-mode-list .projects-list .project-card>summary>strong { grid-column:3/-1; grid-row:1; font-size:16px; }
   .goal-mode-list .projects-list .project-card>summary>.project-completion { grid-column:2/4; grid-row:2; width:100%; max-width:195px; padding:0 8px 0 0; gap:6px; font-size:12px; }
   .goal-mode-list .projects-list .project-completion-percent { font-size:13px; min-width:0; }
   .goal-mode-list .projects-list .project-card>summary>.project-deadline { grid-column:4; grid-row:2; width:auto; padding:0; font-size:13px; color:var(--muted); }
@@ -258,4 +255,44 @@
   .project-timeline .task-row .due { white-space:normal; }
   .project-timeline :is(.row-deadline,.project-deadline) .due { font-size:13px; }
   .project-timeline .project-settings-actions button { white-space:normal; }
+}
+
+/* Drag by the name. Keep hit areas still while the destination changes. */
+.projects-list .project-card > summary > strong {
+  cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+.projects-list .project-card[data-moving] > summary {
+  opacity:.5; background:#edf4ff; border-radius:9px;
+}
+.projects-list .project-card[data-moving] > summary > strong { cursor:grabbing; }
+.projects-list .project-card[data-placement="inside"] > summary,
+.projects-list [data-placement="root"] {
+  background:#e8f2ff; box-shadow:inset 0 0 0 2px #357beb;
+  border-radius:10px; color:#1057b7;
+}
+.projects-list .project-card:is([data-placement="before"],[data-placement="after"]) { position:relative; }
+.projects-list .project-card:is([data-placement="before"],[data-placement="after"])::after {
+  content:""; pointer-events:none; position:absolute; z-index:5; inset-inline:0;
+  height:10px; transform-origin:left center;
+  background:radial-gradient(circle at 5px 5px,#fff 2px,#1766de 2px 4px,transparent 5px),
+    linear-gradient(#1766de,#1766de) 8px center / calc(100% - 8px) 3px no-repeat;
+}
+.projects-list .project-card[data-placement="before"]::after { top:-5px; }
+.projects-list .project-card[data-placement="after"]::after { bottom:-5px; }
+.project-move-preview {
+  position:fixed; z-index:1000; pointer-events:none; max-width:min(272px,calc(100vw - 16px));
+  padding:10px 14px; border:1px solid #bad5fa; border-radius:12px; background:white;
+  box-shadow:0 8px 24px #163a7026; font-size:14px; line-height:1.45; color:var(--ink);
+}
+.project-move-preview > * { display:flex; align-items:center; gap:7px; }
+.project-move-preview svg { flex:none; color:#1766de; }
+.project-move-preview span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.project-move-preview > div { margin-top:4px; color:#1057b7; font-size:13px; }
+.project-move-preview[data-mode="cancel"] :is(div,svg) { color:var(--muted); }
+@media(prefers-reduced-motion:no-preference) {
+  .projects-list .project-card > summary { transition:opacity .14s, background-color .14s, box-shadow .14s; }
+  .projects-list .project-card[data-placement]::after { animation:project-insert .13s ease-out; }
+  .project-move-preview { animation:project-lift .14s ease-out; transform-origin:bottom left; }
+  @keyframes project-insert { from { opacity:.4; scale:.82 1; } }
+  @keyframes project-lift { from { opacity:.5; scale:.96; } }
 }

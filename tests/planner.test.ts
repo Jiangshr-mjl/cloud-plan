@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
-import { habitSchedule, applyOperation, backupSchema, beijingDate, weekStart, isDailyTask, makeBackup, promoteUrgency, quadrant, type Task, type Snapshot } from "../lib/planner";
+import { sorted, habitSchedule, applyOperation, backupSchema, beijingDate, weekStart, isDailyTask, makeBackup, promoteUrgency, quadrant, type Task, type Snapshot } from "../lib/planner";
 import { handlePlanner, hashKey, type Store } from "../lib/api";
 import { DailyQueue, type QueueState } from "../lib/daily-queue";
 
@@ -399,4 +399,22 @@ test("漏一期顺延，达标后不再重启，长时间离线重启保留当�
   assert.equal(promoteUrgency([done],3)[0],done);
   const late=applyOperation([h],{type:"habitCheck",id:h.id,date:"2024-01-08",done:true},2,"2024-01-08T00:00Z")[0];
   assert.deepEqual(promoteUrgency([late],3,"2024-01-08T00:00Z")[0].habit?.checks,["2024-01-08"]);
+});
+
+test("项目拖动按目标前后插入，跨层级移动保留后代，拒绝过期位置",()=>{
+  const goal=(order:number,parentId:string|null=null)=>task({kind:"goal",plannedDate:null,order,parentId});
+  const a=goal(0),b=goal(1),c=goal(2),nested=goal(0,b.id),child=goal(0,a.id);
+  const other=task({kind:"daily",order:0});
+  const items=[a,b,c,nested,child,other];
+  const roots=(rows:Task[])=>sorted(rows.filter(t=>t.kind==="goal"&&!t.parentId)).map(t=>t.id);
+  const before=applyOperation(items,{type:"moveProject",id:c.id,parentId:null,insert:{anchorId:a.id,side:"before"}},2);
+  assert.deepEqual(roots(before),[c.id,a.id,b.id]);
+  const after=applyOperation(before,{type:"moveProject",id:a.id,parentId:b.id,insert:{anchorId:nested.id,side:"after"}},3);
+  assert.deepEqual(sorted(after.filter(t=>t.parentId===b.id)).map(t=>t.id),[nested.id,a.id]);
+  assert.deepEqual(after[4],child);
+  assert.deepEqual(after[5],other);
+  assert.throws(()=>applyOperation(after,{type:"moveProject",id:c.id,parentId:null,insert:{anchorId:a.id,side:"after"}},4));
+  assert.throws(()=>applyOperation(after,{type:"moveProject",id:b.id,parentId:a.id,insert:{anchorId:child.id,side:"before"}},4));
+  const restored=applyOperation(after,{type:"moveProject",id:a.id,parentId:null,insert:{anchorId:b.id,side:"after"}},4);
+  assert.deepEqual(roots(restored),[c.id,b.id,a.id]);
 });

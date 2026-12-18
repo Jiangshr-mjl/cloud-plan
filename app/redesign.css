@@ -844,18 +844,6 @@ h1,h2,h3 {
   max-width: 240px;
   min-height: 44px
 }
-.project-drag-handle {
-  touch-action: none;
-  min-height: 44px;
-  min-width: 44px
-}
-.project-drop-target {
-  outline: 2px solid var(--green);
-  outline-offset: 2px
-}
-.project-dragging>.project-content {
-  opacity: .5
-}
 .project-empty {
   padding: 32px;
   color: var(--muted)
@@ -1667,9 +1655,6 @@ h1,h2,h3 {
   grid-column: 1/-1;
   font-size: 14px
 }
-.week-plan .project-drag-handle {
-  display: none
-}
 .week-plan .project-card>summary {
   position: relative;
   padding-right: 24px
@@ -1716,10 +1701,6 @@ h1,h2,h3 {
 .project-deadline {
   width: 160px;
   flex-shrink: 0
-}
-.project-card>summary .project-drag-handle {
-  margin: 0;
-  order: 6
 }
 .project-content {
   padding-top: 0;
@@ -2321,9 +2302,6 @@ h1,h2,h3 {
   background: transparent;
   font-size: 15px;
   color: #c77608
-}
-.project-timeline .project-card>summary .project-drag-handle {
-  display: none
 }
 .timeline-group>header>span:not(.timeline-weekday) {
   display: none
@@ -3154,17 +3132,7 @@ h1,h2,h3 {
 .projects-list .project-actions:has(.project-settings[open]) {
   height: auto
 }
-.projects-list .project-card>summary .project-drag-handle {
-  min-width: 44px;
-  width: 44px;
-  opacity: 0;
-  position: absolute;
-  left: -30px;
-  order: 0
 }
-.projects-list .project-card>summary:hover .project-drag-handle,.projects-list .project-drag-handle:focus-visible {
-  opacity: 1
-}}
 
 /* Daily page review: keep changes scoped until this page is approved. */
 .view-daily .daily-completed .check-button.checked {
@@ -3236,7 +3204,6 @@ h1,h2,h3 {
 .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary { position: relative; }
 @media(min-width:851px) { .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.project-chevron { position: absolute; left: -28px; top: 18px; } }
 .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.lucide-folder { width: 24px; height: 24px; }
-.goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>summary>.project-drag-handle { left: -60px; }
 @media(min-width:851px) {
  .goal-mode-list :is(.project-content>.project-card,.project-content>.sortable-tasks>.sortable-task>.project-card)>.project-content { padding-left: 48px; }
 }

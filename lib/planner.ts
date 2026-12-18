@@ -55,7 +55,10 @@ export const backupSchema = z.object({
 }).strict();
 const editableSchema = taskSchema.pick({ title: true, notes: true, plannedDate: true, dueDate: true, focusDate: true, important: true, urgent: true, manualQuadrant: true, habit: true, weekDate: true }).partial().strict();
 export const operationSchema = z.discriminatedUnion("type", [
-  z.object({type:z.literal("moveProject"),id:z.string().uuid(),parentId:z.string().uuid().nullable()}).strict(),
+  z.object({
+    type:z.literal("moveProject"),id:z.string().uuid(),parentId:z.string().uuid().nullable(),
+    insert:z.object({anchorId:z.string().uuid(),side:z.enum(["before","after"])}).strict().optional(),
+  }).strict(),
   z.object({ type: z.literal("create"), task: taskSchema.omit({ manualQuadrant: true, createdAt: true, updatedAt: true, completedAt: true, version: true }) }).strict(),
   z.object({ type: z.literal("edit"), id: z.string().uuid(), changes: editableSchema }).strict(),
   z.object({ type: z.literal("complete"), id: z.string().uuid(), done: z.boolean(), confirmIncomplete: z.boolean().optional() }).strict(),
@@ -81,7 +84,34 @@ export function applyOperation(tasks: Task[], op: Operation, revision: number, n
         if (parent.kind !== "goal" || parent.completedAt) throw new Error("请选择进行中的目标项目");
         if (parent.id === project.id || descendantIds(next,project.id).has(parent.id)) throw new Error("不能移入自身或下级项目");
       }
-      project.parentId = op.parentId; touch(project); break;
+      // Resolve the destination and the insertion point in the same revision.
+      const siblings = sorted(next.filter(t => t.id !== project.id && !t.completedAt &&
+        t.parentId === op.parentId && (t.kind === "goal" || (op.parentId && t.kind === "step"))));
+      let at = siblings.length;
+      if (op.insert) {
+        const {anchorId} = op.insert;
+        const anchor = siblings.findIndex(t => t.id === anchorId && t.kind === "goal");
+        if (anchor < 0) throw new Error("目标项目已变化，请重新拖动");
+        at = anchor + (op.insert.side === "after" ? 1 : 0);
+      } else if (project.parentId === op.parentId) break;
+      project.parentId = op.parentId;
+      // Only shift rows that collide at the insertion point. Other subtask
+      // order values may also be used on a daily plan.
+      project.order = at ? siblings[at-1].order + 1 : 0;
+      touch(project);
+      let previous = project.order;
+      for (const sibling of siblings.slice(at)) {
+        if (sibling.order > previous) break;
+        sibling.order = ++previous;
+        touch(sibling);
+      }
+      if (previous > 1000000) {
+        siblings.splice(at, 0, project);
+        siblings.forEach((t,i) => {
+          if (t.order !== i) { t.order = i; touch(t); }
+        });
+      }
+      break;
     }
     case "create":
       if (next.some(t => t.id === op.task.id)) throw new Error("任务已存在，请刷新核对，避免重复添加");
