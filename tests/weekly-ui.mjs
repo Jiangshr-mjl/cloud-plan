@@ -27,6 +27,11 @@ try{for(const width of [1360,390,320]){
  const dailyPath=page.locator('.task-list .task-parent');
  assert.equal(await dailyPath.count(),1);
  assert.equal(await dailyPath.textContent(),[app.title,parent.title,root.title].join(' › '));
+ if(width===1360){
+   const title=await page.locator('.task-list .daily-task-heading .task-title').boundingBox();
+   const path=await dailyPath.boundingBox();
+   assert.ok(path.x>=title.x+title.width && Math.abs(path.y-title.y)<6,'project path follows the daily title on the same line');
+ }
  for(const path of [parentLabel,dailyPath]){
    assert.ok(await path.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
  }
