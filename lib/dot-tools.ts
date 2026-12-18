@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 import {
   applyOperation,
+  habitChecked,
   beijingDate,
   dateSchema,
   promoteUrgency,
@@ -160,7 +161,7 @@ function operation(
       const a = schemas.check_habit.parse(args);
       if (
         a.expectedStart !== t.plannedDate ||
-        a.expectedChecked !== t.habit?.checks.includes(a.date)
+        a.expectedChecked !== (t.habit && habitChecked(t,a.date))
       )
         conflict();
       return {

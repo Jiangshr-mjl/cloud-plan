@@ -15,7 +15,7 @@ try{for(const width of [1360,390,320]){
  assert.equal(await p.locator('.daily-habit-check').getAttribute('aria-pressed'),'true');
  await p.locator('.sync-status').click();await p.waitForFunction(()=>document.querySelector('.sync-status')?.textContent?.includes('已同步'));
  assert.ok(state.tasks[0].habit.checks.includes(today));
- await p.getByRole('navigation').getByRole('button',{name:'21天习惯养成'}).click();
+ await p.getByRole('navigation').getByRole('button',{name:'打卡'}).click();
  assert.equal(await p.getByRole('button',{name:`${habit.title} ${today} 撤销打卡`,exact:true}).getAttribute('aria-pressed'),'true');
  await p.getByRole('navigation').getByRole('button',{name:'每日计划',exact:true}).click();
  await p.getByLabel('计划日期',{exact:true}).fill(habitDate(today,1));

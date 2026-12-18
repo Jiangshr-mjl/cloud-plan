@@ -53,8 +53,8 @@
 .view-habits .habit-more>summary { border:0; border-radius:10px; }
 .view-habits .habit-more>button { top:auto; bottom:44px; border-radius:10px; box-shadow:0 6px 16px #17203312; }
 .view-habits .habit-editor { max-width:720px; margin-bottom:18px; }
-.view-habits .habit-editor :is(input,textarea,label) { min-width:0; }
-.view-habits .habit-editor :is(input,textarea) { font-size:16px; background:white; border-radius:10px; min-height:44px; }
+.view-habits .habit-editor :is(input,select,textarea,label) { min-width:0; }
+.view-habits .habit-editor :is(input,select,textarea) { font-size:16px; background:white; border-radius:10px; min-height:44px; }
 @media (hover:hover) {
   .view-habits .habit-days button:enabled:hover { filter:brightness(.94); }
   .view-habits .habit-more>summary:hover { background:var(--sky); }
@@ -106,3 +106,11 @@
   .view-habits .habit-notifications .secondary { padding-inline:5px; font-size:12px; }
   .view-habits .habit-actions .primary { min-width:120px; padding-inline:10px; }
 }
+
+.view-habits .habit-fields select { width:100%; border:1px solid var(--line); color:var(--ink); padding:0 10px; font-family:inherit; }
+.view-habits .habit-paging { display:flex; justify-content:space-between; align-items:center; font-size:12px; margin-top:12px; gap:4px; flex-wrap:wrap; }
+.view-habits .habit-paging button { padding:6px 0; font-size:13px; }
+.view-habits .habit-meta { flex-wrap:wrap; }
+
+.view-habits .habit-fields label { margin:0; }
+.view-habits .habit-editor [role="alert"] { color:#a33126; font-size:14px; }

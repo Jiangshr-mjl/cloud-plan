@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
-import { applyOperation, backupSchema, beijingDate, weekStart, isDailyTask, makeBackup, promoteUrgency, quadrant, type Task, type Snapshot } from "../lib/planner";
+import { habitSchedule, applyOperation, backupSchema, beijingDate, weekStart, isDailyTask, makeBackup, promoteUrgency, quadrant, type Task, type Snapshot } from "../lib/planner";
 import { handlePlanner, hashKey, type Store } from "../lib/api";
 import { DailyQueue, type QueueState } from "../lib/daily-queue";
 
@@ -348,4 +348,25 @@ test("上级项目收紧截止日期时，仅实际改期的子任务恢复自�
   assert.equal(result[1].manualQuadrant, undefined);
   assert.equal(result[2].urgent, false);
   assert.equal(result[2].manualQuadrant, true);
+});
+
+test("自然周、自然月按范围截断，跨年与闰日正确，同期不重复",()=>{
+  const h=task({kind:"habit",plannedDate:"2023-12-31",dueDate:null,habit:{cycle:"week",endDate:"2024-03-02",checks:[],reminder:null}});
+  const week=habitSchedule(h);
+  assert.equal(week.first(1),"2024-01-01");
+  assert.equal(week.last(0),"2023-12-31");
+  const check=(t:Task,date:string,done=true)=>applyOperation([t],{type:"habitCheck",id:t.id,date,done},2)[0];
+  const marked=check(check(h,"2024-01-03"),"2024-01-07");
+  assert.deepEqual(marked.habit?.checks,["2024-01-03"]);
+  assert.deepEqual(check(marked,"2024-01-01",false).habit?.checks,[]);
+  assert.throws(()=>check(h,"2024-03-03"));
+  h.habit!.cycle="month";
+  const month=habitSchedule(h);
+  assert.equal(month.total,4);
+  assert.equal(month.last(2),"2024-02-29");
+  assert.equal(month.last(3),"2024-03-02");
+  const saved=check(check(h,"2024-02-10"),"2024-02-29");
+  assert.deepEqual(promoteUrgency([saved],3)[0].habit?.checks,["2024-02-10"]);
+  assert.throws(()=>applyOperation([saved],{type:"edit",id:h.id,changes:{plannedDate:"2024-02-11"}},3));
+  assert.deepEqual(backupSchema.parse(makeBackup([saved])).tasks,[saved]);
 });

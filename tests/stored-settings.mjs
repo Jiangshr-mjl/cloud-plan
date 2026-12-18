@@ -19,7 +19,7 @@ try {
   await page.getByRole('button',{name:'恢复计时',exact:true}).waitFor();
   await page.getByRole('button',{name:'项目管理',exact:true}).click();
   await page.locator('.project-timeline').waitFor();
-  await page.getByRole('button',{name:'21天习惯养成',exact:true}).click();
+  await page.getByRole('button',{name:'打卡',exact:true}).click();
   await page.getByRole('button',{name:'关闭本机通知',exact:true}).waitFor();
   await page.getByRole('button',{name:'关闭本机通知',exact:true}).click();
   assert.equal(await page.evaluate(()=>localStorage.getItem('cloud-plan.habit-notifications')),null);

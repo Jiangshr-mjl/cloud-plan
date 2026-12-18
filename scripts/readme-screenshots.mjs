@@ -20,10 +20,10 @@ try {
  await page.locator('.daily-completed>summary').click();await capture('daily'); await nav('项目管理');
  await page.locator('summary').filter({hasText:'完成个人作品集'}).click();
  await page.locator('summary').filter({hasText:'内容与视觉设计'}).click();await capture('goals-list');
- await page.getByRole('button',{name:'子任务四象限',exact:true}).click();await capture('goals');await page.getByRole('button',{name:'时间轴',exact:true}).click();await page.locator('.project-timeline .project-card').first().locator(':scope > summary').click();await capture('timeline'); await nav('21天习惯养成');await capture('habits');
+ await page.getByRole('button',{name:'子任务四象限',exact:true}).click();await capture('goals');await page.getByRole('button',{name:'时间轴',exact:true}).click();await page.locator('.project-timeline .project-card').first().locator(':scope > summary').click();await capture('timeline'); await nav('打卡');await capture('habits');
  await nav('工作记录');await page.locator('.work-summary strong').first().filter({hasText:'2小时'}).waitFor();await page.locator('.history-group>summary').first().click();await capture('work');await page.getByRole('button',{name:'按项目',exact:true}).click();await capture('history-projects');
  await nav('设置与备份');await capture('settings');
- await page.setViewportSize({width:390,height:1050});await nav('21天习惯养成');await capture('mobile');
+ await page.setViewportSize({width:390,height:1050});await nav('打卡');await capture('mobile');
  if(errors.length)throw new Error(errors.join('\n'));
  console.log('Captured 10 screenshots with demo data.');
 } finally {await browser.close();}

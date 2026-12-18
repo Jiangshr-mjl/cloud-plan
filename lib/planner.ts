@@ -7,7 +7,7 @@ export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value =
 export const taskSchema = z.object({
   id: z.string().uuid(),
   kind: z.enum(["daily", "goal", "step", "weekly", "habit"]),
-  habit: z.object({checks:z.array(dateSchema).max(21),reminder:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable()}).strict().optional(),
+  habit: z.object({endDate:dateSchema.optional(),cycle:z.enum(["day","week","month"]).optional(),checks:z.array(dateSchema),reminder:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable()}).strict().optional(),
   parentId: z.string().uuid().nullable(),
   title: z.string().trim().min(1, "请填写任务名称").max(160),
   notes: z.string().max(10000),
@@ -38,7 +38,10 @@ export const tasksSchema = z.array(taskSchema).max(10000).superRefine((tasks, ct
     if(t.kind === "habit") {
       if(!t.habit || !t.plannedDate || t.completedAt || t.dueDate) ctx.addIssue({code:"custom",message:"习惯数据无效"});
       if(t.habit && t.plannedDate) {
-        if(new Set(t.habit.checks).size !== t.habit.checks.length || t.habit.checks.some(d=>d<t.plannedDate! || d>habitDate(t.plannedDate!,20) || d>beijingDate())) ctx.addIssue({code:"custom",message:"打卡日期无效或重复"});
+        const {end,index}=habitSchedule(t);
+        const today=beijingDate();
+        if(end<t.plannedDate || end>"2200-12-31" || new Set(t.habit.checks.map(index)).size !== t.habit.checks.length ||
+          t.habit.checks.some(d=>d<t.plannedDate! || d>end || d>today)) ctx.addIssue({code:"custom",message:"请保留已有打卡日期，每个周期只能打卡一次"});
       }
     } else if(t.habit) ctx.addIssue({code:"custom",message:"仅习惯可保存打卡记录"});
     if (t.kind === "daily" && !t.plannedDate) ctx.addIssue({ code: "custom", message: "每日任务需要计划日期" });
@@ -84,7 +87,7 @@ export function applyOperation(tasks: Task[], op: Operation, revision: number, n
       if (next.some(t => t.id === op.task.id)) throw new Error("任务已存在，请刷新核对，避免重复添加");
       next.push({ ...op.task, completedAt: null, createdAt: now, updatedAt: now, version: revision });
       break;
-    case "edit": { const task = find(op.id); if(op.changes.habit && JSON.stringify(op.changes.habit.checks)!==JSON.stringify(task.habit?.checks)) throw new Error("请通过打卡按钮修改记录"); if(task.kind === "habit" && task.habit?.checks.length && op.changes.plannedDate && op.changes.plannedDate!==task.plannedDate) throw new Error("已有打卡的习惯不能修改开始日期");
+    case "edit": { const task = find(op.id); if(op.changes.habit && JSON.stringify(op.changes.habit.checks)!==JSON.stringify(task.habit?.checks)) throw new Error("请通过打卡按钮修改记录");
       const deadlineChanged = op.changes.dueDate !== undefined && op.changes.dueDate !== task.dueDate;
       Object.assign(task, op.changes);
       if (deadlineChanged || task.urgent || task.kind !== "step") delete task.manualQuadrant;
@@ -114,8 +117,12 @@ export function applyOperation(tasks: Task[], op: Operation, revision: number, n
     }
     case "habitCheck": {
       const task=find(op.id); const date=beijingDate(new Date(now));
-      if(task.kind!=="habit" || !task.habit || !task.plannedDate || op.date<task.plannedDate || op.date>habitDate(task.plannedDate,20) || op.date>date) throw new Error("只能为计划内已到来的日期打卡");
-      const checks=new Set(task.habit.checks); if(op.done) checks.add(op.date); else checks.delete(op.date);
+      if(task.kind!=="habit" || !task.habit || !task.plannedDate || op.date<task.plannedDate || op.date>habitSchedule(task).end || op.date>date) throw new Error("只能为计划内已到来的日期打卡");
+      const {index}=habitSchedule(task);
+      const checks=new Set(task.habit.checks);
+      const existing=task.habit.checks.find(d=>index(d)===index(op.date));
+      if(op.done && !existing) checks.add(op.date);
+      if(!op.done && existing) checks.delete(existing);
       task.habit={...task.habit,checks:[...checks].sort()};touch(task);break;
     }
     case "complete": {
@@ -151,17 +158,6 @@ export function promoteUrgency(tasks: Task[], revision: number, now = new Date()
   const today = beijingDate(new Date(now));
   let changed = false;
   const next = tasks.map(task => {
-    if(task.kind === "habit" && task.habit && task.plannedDate && task.habit.checks.length < 21){
-      // Only completed calendar days count as missed; today is still available.
-      const start=task.plannedDate;
-      const yesterday=habitDate(today,-1);
-      for(let day=start;day<yesterday && day<habitDate(start,20);day=habitDate(day,1)){
-        if(!task.habit.checks.includes(day) && !task.habit.checks.includes(habitDate(day,1))){
-          changed=true;
-          return {...task,plannedDate:today,habit:{...task.habit,checks:[]},version:revision,updatedAt:now};
-        }
-      }
-    }
     if ((task.kind !== "goal" && task.kind !== "step") || task.completedAt || task.urgent || task.manualQuadrant || !task.dueDate) return task;
     const days = (Date.parse(task.dueDate) - Date.parse(today)) / 86400000;
     if (days > (task.important ? 7 : 3)) return task;
@@ -180,4 +176,31 @@ export function descendantIds(tasks: Task[], id: string) {
   const ids = new Set<string>(); const queue = [id];
   for (let i=0; i<queue.length; i++) for (const task of tasks) if (task.parentId === queue[i] && !ids.has(task.id) && task.id !== id) { ids.add(task.id); queue.push(task.id); }
   return ids;
+}
+
+// Older backups only stored a start date and 21 daily slots.
+export function habitSchedule(task: Pick<Task,"plannedDate"|"habit">) {
+  const start=task.plannedDate!;
+  const end=task.habit?.endDate ?? habitDate(start,20);
+  const cycle=task.habit?.cycle ?? "day";
+  const anchor=cycle==="week" ? weekStart(start) : start;
+  const month=(d:string)=>Number(d.slice(0,4))*12+Number(d.slice(5,7))-1;
+  const step=cycle==="week" ? 7 : 1;
+  const index=(d:string)=>cycle==="month" ? month(d)-month(start)
+    : Math.floor((Date.parse(d)-Date.parse(anchor))/(86400000*step));
+  const first=(i:number)=>{
+    if(i===0)return start;
+    if(cycle!=="month")return habitDate(anchor,i*step);
+    const m=month(start)+i;
+    return new Date(Date.UTC(Math.floor(m/12),m%12,1)).toISOString().slice(0,10);
+  };
+  const total=index(end)+1;
+  const last=(i:number)=>i===total-1 ? end : habitDate(first(i+1),-1);
+  return {start,end,cycle,total,index,first,last};
+}
+
+export function habitChecked(task:Task,date:string){
+  const {index}=habitSchedule(task);
+  const slot=index(date);
+  return task.habit!.checks.some(d=>index(d)===slot);
 }

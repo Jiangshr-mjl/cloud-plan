@@ -43,13 +43,13 @@ try {
   await nav('每日计划');await fit(`${width} daily`);assert.equal(await page.locator('.week-strip>button').count(),7);assert.equal(await page.locator('.week-focus>.project-card>summary>.lucide-flag').count(),1);
   await page.locator('.task-list .task-options>summary').first().click();await fit(`${width} task menu`);await page.keyboard.press('Tab');await page.locator('.task-list .task-options>summary').first().click();
   await nav('项目管理');for(const name of ['项目列表','子任务四象限','时间轴']){await page.getByRole('button',{name,exact:true}).click();await fit(`${width} ${name}`);}
-  await nav('21天习惯养成');assert.equal(await page.locator('.habit-days button').count(),42);await fit(`${width} habits`);
+  await nav('打卡');assert.equal(await page.locator('.habit-days button').count(),42);await fit(`${width} habits`);
   await nav('工作记录');await fit(`${width} records`);await page.getByRole('button',{name:'按项目',exact:true}).click();await fit(`${width} history`);
   await nav('设置与备份');await fit(`${width} settings`);
   console.log(width,'all pages fit, calendar/flags/habit counts correct');
  }
- await nav('21天习惯养成');page.on('dialog',d=>d.accept());const habit=page.locator('.habit-card').nth(1);await habit.getByRole('button',{name:'今日打卡',exact:true}).click();await page.getByTitle('立即同步',{exact:true}).click();await page.getByText('已同步',{exact:true}).waitFor();assert.ok(state.tasks.find(t=>t.title==='每天活动三十分钟').habit.checks.includes(today));await habit.getByRole('button',{name:`每天活动三十分钟 ${today} 撤销打卡`,exact:true}).click();await page.getByTitle('立即同步',{exact:true}).click();await page.getByText('已同步',{exact:true}).waitFor();assert.ok(!state.tasks.find(t=>t.title==='每天活动三十分钟').habit.checks.includes(today));
+ await nav('打卡');page.on('dialog',d=>d.accept());const habit=page.locator('.habit-card').nth(1);await habit.getByRole('button',{name:'今日打卡',exact:true}).click();await page.getByTitle('立即同步',{exact:true}).click();await page.getByText('已同步',{exact:true}).waitFor();assert.ok(state.tasks.find(t=>t.title==='每天活动三十分钟').habit.checks.includes(today));await habit.getByRole('button',{name:`每天活动三十分钟 ${today} 撤销打卡`,exact:true}).click();await page.getByTitle('立即同步',{exact:true}).click();await page.getByText('已同步',{exact:true}).waitFor();assert.ok(!state.tasks.find(t=>t.title==='每天活动三十分钟').habit.checks.includes(today));
  await nav('项目管理');await page.getByRole('button',{name:'子任务四象限',exact:true}).click();await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(300);const still=await page.locator('.bubble-arena>.matrix-step').first().getAttribute('style');await page.waitForTimeout(200);assert.equal(await page.locator('.bubble-arena>.matrix-step').first().getAttribute('style'),still);
- state={revision:state.revision+1,tasks:[]};await page.reload();for(const name of ['每日计划','项目管理','21天习惯养成','工作记录','设置与备份']){await nav(name);await fit('empty '+name);}
+ state={revision:state.revision+1,tasks:[]};await page.reload();for(const name of ['每日计划','项目管理','打卡','工作记录','设置与备份']){await nav(name);await fit('empty '+name);}
  assert.deepEqual(errors,[]);console.log('Habit check/undo, unlock boundary, reduced motion and console passed');
 } finally {await browser.close();}
