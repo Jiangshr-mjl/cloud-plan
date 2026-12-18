@@ -26,10 +26,11 @@ try {
     const order=()=>list.locator(':scope > .sortable-task .task-title').allTextContents();
     await list.waitFor();
     assert.deepEqual(await order(),['第一项','第二项','第三项']);
-    const first=list.getByRole('button',{name:'拖动排序：第一项',exact:true});
+    assert.equal(await list.locator('.task-sort-handle').count(),0);
+    const first=list.getByRole('button',{name:'编辑：第一项',exact:true});
     async function drag(cancel=false) {
       await first.scrollIntoViewIfNeeded();
-      const a=await first.boundingBox(),b=await list.getByRole('button',{name:'拖动排序：第三项',exact:true}).boundingBox();
+      const a=await first.boundingBox(),b=await list.getByRole('button',{name:'编辑：第三项',exact:true}).boundingBox();
       await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
       await page.mouse.move(b.x+b.width/2,b.y+b.height,{steps:15});
       await page.locator('.sort-lifted').waitFor();
@@ -42,6 +43,10 @@ try {
     assert.equal(operations.length,0);
     await drag();
     assert.deepEqual(await order(),['第二项','第三项','第一项']);
+    assert.equal(await page.locator('.task-dialog[open]').count(),0);
+    await first.click();
+    await page.locator('.task-dialog[open]').waitFor();
+    await page.keyboard.press('Escape');
     await first.focus();await page.keyboard.press('ArrowUp');
     assert.deepEqual(await order(),['第二项','第一项','第三项']);
     await page.getByTitle('立即同步',{exact:true}).click();

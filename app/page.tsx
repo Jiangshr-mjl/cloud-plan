@@ -311,7 +311,7 @@ export default function Planner() {
     const focused = isDailyTask(task) && !!task.plannedDate && task.focusDate === task.plannedDate && !task.completedAt;
     const taskContent = <>
       <button className={`check-button ${task.kind === "weekly" ? "weekly-check" : ""} ${task.completedAt ? "checked" : ""}`} aria-label={`${task.completedAt ? "取消完成" : "完成"}：${task.title}`} onClick={e => toggle(task, e.currentTarget)} disabled={disabled}>{task.completedAt ? <Check size={14} strokeWidth={3} /> : task.kind === "weekly" ? <Flag size={22}/> : null}</button>
-      <button className="task-main" onClick={() => edit(task)} disabled={disabled} aria-label={`编辑：${task.title}`}>{inlinePath ? (
+      <button className="task-main" aria-keyshortcuts={list === daily && daily.length > 1 ? "ArrowUp ArrowDown" : undefined} onClick={() => edit(task)} disabled={disabled} aria-label={`编辑：${task.title}`}>{inlinePath ? (
         <span className="daily-task-heading">
           <span className="task-title">{task.title}</span>
           <span className="task-parent"><FolderOpen size={15} aria-hidden="true"/><span>{parentLabel}</span></span>
@@ -586,7 +586,7 @@ export default function Planner() {
           <button className="icon-button" aria-label="下一周" onClick={() => setSelectedDate(shiftDate(selectedDate, 7))}><ChevronRight size={17}/></button>
         </section>
         <div className="daily-workspace"><div className="daily-layout"><section className="task-card"><div className="list-heading"><h2>待办事项</h2><div className="daily-progress" role="progressbar" aria-label="每日完成进度" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><span style={{transform:`scaleX(${percent/100})`}}/></div><span>{dailyDone} / {allDaily.length} 已完成</span></div><div className="daily-paper">
-          {daily.length ? <div className="task-list">{<SortableTasks items={daily} label="每日任务排序" disabled={dailyBlocked} onReorder={ids => enqueueDaily({type:"reorder",ids})} render={t => row(t,daily,false,false,true)}/> }</div> : <div className="empty-state"><span className="empty-icon"><ListTodo size={30} /></span><h3>{allDaily.length ? "这一天的待办已全部完成" : "留一点空间，给今天"}</h3>{allDaily.length > 0 && <button className="text-button" onClick={() => setView("history")}>查看工作记录 <ArrowRight size={14} /></button>}</div>}
+          {daily.length ? <div className="task-list">{<SortableTasks direct items={daily} label="每日任务排序" disabled={dailyBlocked} onReorder={ids => enqueueDaily({type:"reorder",ids})} render={t => row(t,daily,false,false,true)}/> }</div> : <div className="empty-state"><span className="empty-icon"><ListTodo size={30} /></span><h3>{allDaily.length ? "这一天的待办已全部完成" : "留一点空间，给今天"}</h3>{allDaily.length > 0 && <button className="text-button" onClick={() => setView("history")}>查看工作记录 <ArrowRight size={14} /></button>}</div>}
           {entry ? <form className="daily-entry" onSubmit={e=>{e.preventDefault();submitEntry(false)}} onKeyDown={e=>{
             if(e.key==="Escape" && !e.nativeEvent.isComposing){e.preventDefault();cancelEntry()}
           }}>

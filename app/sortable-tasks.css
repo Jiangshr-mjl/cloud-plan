@@ -14,3 +14,8 @@
 .week-focus .sortable-task>.task-row { min-height:56px; padding-block:8px; }
 @media (pointer:coarse) { .task-sort-handle { width:32px; height:44px; top:6px; } .sortable-task.has-sort-handle { padding-left:32px; } }
 @media (prefers-reduced-motion:reduce) { .sortable-task,.sortable-task.sort-lifted,.sortable-task.sort-settling { transition:none; } }
+
+.direct-sort > .task-row, .direct-sort .task-main {
+  cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+.direct-sort.sort-lifted > .task-row, .direct-sort.sort-lifted .task-main { cursor:grabbing; }
