@@ -11,14 +11,26 @@ try{for(const width of [1360,390,320]){
  const weekly={...root,id:randomUUID(),kind:'weekly',title:'本周阅读',weekDate:null,plannedDate:weekStart(beijingDate()),dueDate:null};
  const child={...root,id:randomUUID(),kind:'step',parentId:root.id,title:'阅读学习Radenz算法',weekDate:null};
  const parent={...root,id:randomUUID(),title:'强对流天气研究',weekDate:null};
+ const top={...parent,id:randomUUID(),title:'我的作品'};
+ const app={...parent,id:randomUUID(),parentId:top.id,title:'cloud-plan'};
+ parent.parentId=app.id;
  root.parentId=parent.id;
- let state={revision:0,tasks:[parent,root,weekly,child]};
+ child.plannedDate=beijingDate();
+ const direct={...child,id:randomUUID(),title:'顶层任务',parentId:top.id};
+ let state={revision:0,tasks:[top,app,parent,root,weekly,child,direct]};
  await page.route('**/api/planner',async r=>{if(r.request().method()==='POST')state={revision:state.revision+1,tasks:applyOperation(state.tasks,r.request().postDataJSON().operation,state.revision+1)};await r.fulfill({json:state});});
  await page.addInitScript(()=>localStorage.setItem('daylight.access-key','weekly-ui-test-key-000000000000000'));
  await page.goto('http://127.0.0.1:5173');
  const parentLabel=page.locator('.week-focus .weekly-parent');
  await parentLabel.waitFor();
- assert.equal(await parentLabel.innerText(),parent.title);
+ assert.equal(await parentLabel.textContent(),[app.title,parent.title].join(' › '));
+ const dailyPath=page.locator('.task-list .task-parent');
+ assert.equal(await dailyPath.count(),1);
+ assert.equal(await dailyPath.textContent(),[app.title,parent.title,root.title].join(' › '));
+ for(const path of [parentLabel,dailyPath]){
+   assert.ok(await path.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
+ }
+ await page.locator('.task-list').first().screenshot({path:`tests/output/weekly-ui/${width}-daily.png`});
  await page.locator('.week-focus .project-card>summary').click();
  assert.ok(await parentLabel.isVisible());
  const input=page.getByRole('textbox',{name:`添加子任务：${root.title}`,exact:true});
@@ -46,7 +58,7 @@ try{for(const width of [1360,390,320]){
  const panel=page.locator('.week-focus .project-settings[open]');
  const panelBox=await panel.boundingBox();
  const formBox=await input.boundingBox();
- const taskBox=await page.getByRole('button',{name:`编辑：${child.title}`,exact:true}).boundingBox();
+ const taskBox=await page.locator('.week-focus').getByRole('button',{name:`编辑：${child.title}`,exact:true}).boundingBox();
  assert.ok(panelBox.y+panelBox.height<=formBox.y,'settings reserve their own space above quick entry');
  assert.ok(panelBox.y+panelBox.height<=taskBox.y,'settings do not overlap subtasks');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

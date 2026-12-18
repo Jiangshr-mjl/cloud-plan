@@ -64,6 +64,11 @@ body:has(:is(.view-daily,.view-goals,.view-habits,.view-history,.view-settings))
   border-bottom:1px solid var(--line); border-radius:0;
 }
 .view-daily .daily-layout .task-title { font-weight:500; font-size:17px; }
+.view-daily :is(.task-parent,.weekly-parent) > span {
+  min-width:0; white-space:normal; overflow-wrap:anywhere; line-height:1.5;
+}
+.view-daily .task-meta .task-parent { min-width:0; align-items:flex-start; }
+.view-daily .task-parent > svg { flex:none; margin-top:3px; }
 .view-daily .daily-layout .task-row.is-focus .task-title { font-weight:600; }
 .view-daily .daily-layout .check-button { border-radius:50%; }
 .view-daily .daily-layout .add-line { background:transparent; border:0; padding:0 22px; min-height:54px; font-size:15px; }
