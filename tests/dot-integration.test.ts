@@ -134,6 +134,58 @@ test("Dot OAuth, six daily tools, shared planner conflicts and revocation", asyn
   await call("create_task", { id: other, title: "读书", date: "2026-12-04" });
   const found = await call("query_tasks", { query: "读书" });
   assert.equal(found.total, 2);
+  await t.test("Sites owner and independent OAuth are isolated", async () => {
+    const hostedEnv = { ...env, SITES_MCP_OWNER_EMAIL: "owner@example.org" };
+    const identity = {
+      "oai-authenticated-user-id": "site-user",
+      "oai-authenticated-user-email": "Owner@example.org",
+    };
+    const invoke = (
+      headers: Record<string, string>,
+      path = "/mcp",
+      method = "tools/call",
+      config: Cloudflare.Env = hostedEnv,
+      params: unknown = { name: "query_tasks", arguments: { id } },
+    ) => dotRequest(new Request(origin + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    }), config);
+    for (const path of ["/mcp", "/api/dot/mcp"]) {
+      const listing = await (await invoke({}, path, "tools/list")).json() as {
+        result: { tools: { securitySchemes?: unknown }[] }
+      };
+      assert.equal(listing.result.tools.length, 6);
+      for (const tool of listing.result.tools)
+        assert.deepEqual(tool.securitySchemes, path === "/mcp" ? undefined :
+          [{ type: "oauth2", scopes: ["planner.daily"] }]);
+    }
+    const deniedHeaders: Record<string, string>[] = [
+      {}, { Authorization: "Bearer " + token.access_token },
+      { ...identity, "oai-authenticated-user-id": "" },
+      { ...identity, "oai-authenticated-user-email": "other@example.org" },
+      { ...identity, Origin: "https://other.example" },
+    ];
+    for (const headers of deniedHeaders) {
+      const denied = await invoke(headers);
+      assert.equal(denied.status, 403);
+      assert.equal(denied.headers.has("WWW-Authenticate"), false);
+    }
+    assert.equal((await invoke(identity, "/mcp", "tools/call", env)).status, 403);
+    assert.equal((await invoke(identity, "/mcp", "tools/call", {
+      ...hostedEnv, PLANNER_KEY_HASH: undefined,
+    })).status, 503);
+    const external = await invoke(identity, "/api/dot/mcp");
+    assert.equal(external.status, 401);
+    assert.match(external.headers.get("WWW-Authenticate")!, /oauth-protected-resource\/api\/dot\/mcp/);
+    const query = await invoke(identity);
+    assert.equal(query.status, 200);
+    const data = await query.json() as { result: { content: { text: string }[] } };
+    assert.equal(JSON.parse(data.result.content[0].text).tasks[0].id, id);
+    const write = { name: "create_task", arguments: { id: randomUUID(), title: "临时测试" } };
+    assert.equal((await invoke({}, "/mcp", "tools/call", hostedEnv, write)).status, 403);
+    assert.equal((await call("query_tasks", {})).revision, found.revision);
+  });
   const web = async (revision: number, operation: unknown) => {
     const response = await handlePlanner(
       new Request(origin + "/api/planner", {

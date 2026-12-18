@@ -2,6 +2,20 @@ import { authorized, dotEndpoint, json, oauth, scope } from "./dot-oauth";
 import { callDotTool, dotTools } from "./dot-tools";
 import { plannerStore } from "./planner-store";
 
+const oauthTools = dotTools.map((tool) => ({
+  ...tool,
+  securitySchemes: [{ type: "oauth2", scopes: [scope] }],
+}));
+
+// Only Sites' reserved /mcp route authenticates and injects these headers.
+// A public Site visitor must never inherit the owner's planner access.
+function isSiteOwner(request: Request, ownerEmail: string | undefined) {
+  const owner = ownerEmail?.trim().toLowerCase();
+  const id = request.headers.get("oai-authenticated-user-id")?.trim();
+  const email = request.headers.get("oai-authenticated-user-email")?.trim();
+  return !!owner && !!id && !id.includes(",") && email?.toLowerCase() === owner;
+}
+
 const paths = new Set([
   "/mcp",
   dotEndpoint,
@@ -25,7 +39,8 @@ export async function dotRequest(request: Request, env: Cloudflare.Env) {
       !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
     )
       return json({ error: "HTTPS required" }, 400);
-    if (url.pathname !== "/mcp" && url.pathname !== dotEndpoint) return await oauth(request, env);
+    const hosted = url.pathname === "/mcp";
+    if (!hosted && url.pathname !== dotEndpoint) return await oauth(request, env);
     if (request.method !== "POST")
       return new Response(null, { status: 405, headers: { Allow: "POST" } });
     if (
@@ -81,15 +96,15 @@ export async function dotRequest(request: Request, env: Cloudflare.Env) {
       case "ping":
         return result({});
       case "tools/list":
-        return result({ tools: dotTools });
+        return result({ tools: hosted ? dotTools : oauthTools });
       case "tools/call": {
-        const challenge =
-          'Bearer resource_metadata="' +
-          url.origin +
-          '/.well-known/oauth-protected-resource' + dotEndpoint + '", scope="' +
-          scope +
-          '"';
-        if (!env.DB || !(await authorized(request, env.DB))) {
+        if (hosted) {
+          if (!isSiteOwner(request, env.SITES_MCP_OWNER_EMAIL))
+            return json({ error: "forbidden" }, 403);
+          if (!env.DB || !/^[a-f0-9]{64}$/.test(env.PLANNER_KEY_HASH ?? ""))
+            return json({ error: "temporarily_unavailable" }, 503);
+        } else if (!env.DB || !(await authorized(request, env.DB))) {
+          const challenge = `Bearer resource_metadata="${url.origin}/.well-known/oauth-protected-resource${dotEndpoint}", scope="${scope}"`;
           return Response.json(
             { error: "invalid_token" },
             {

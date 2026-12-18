@@ -79,7 +79,6 @@ export const dotTools = (Object.keys(schemas) as Name[]).map((name) => ({
     destructiveHint: false,
     openWorldHint: false,
   },
-  securitySchemes: [{ type: "oauth2", scopes: ["planner.daily"] }],
 }));
 
 const conflict = () => {
