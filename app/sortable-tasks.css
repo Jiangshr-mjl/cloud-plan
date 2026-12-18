@@ -1,18 +1,11 @@
 .sortable-tasks { position: relative; }
 .sortable-task { display:flow-root; position: relative; transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease; }
-.sortable-task.has-sort-handle { padding-left: 28px; }
-.task-sort-handle { position:absolute; left:0; top:12px; width:28px; height:36px; display:grid; place-items:center; color:#8a9bb1; border:0; border-radius:8px; background:transparent; cursor:grab; touch-action:none; user-select:none; }
-.task-sort-handle:hover,.task-sort-handle:focus-visible { color:#0866ff; background:#edf4ff; }
-.task-sort-handle:focus-visible { outline:2px solid #0866ff; outline-offset:2px; }
-.task-sort-handle:disabled { opacity:.35; cursor:default; }
 .sortable-task.sort-lifted { z-index:20; border-radius:10px; background:#fff; box-shadow:0 8px 24px rgb(35 65 105 / 14%),0 1px 4px rgb(35 65 105 / 8%); transition:box-shadow 160ms ease; }
-.sort-lifted .task-sort-handle { cursor:grabbing; color:#0866ff; }
 .sortable-task.sort-settling { transition:transform 180ms cubic-bezier(.2,.8,.2,1),box-shadow 180ms ease; }
 .sort-active { isolation:isolate; }
 .sort-active,.sort-active * { user-select:none; }
 .sort-announcement { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .week-focus .sortable-task>.task-row { min-height:56px; padding-block:8px; }
-@media (pointer:coarse) { .task-sort-handle { width:32px; height:44px; top:6px; } .sortable-task.has-sort-handle { padding-left:32px; } }
 @media (prefers-reduced-motion:reduce) { .sortable-task,.sortable-task.sort-lifted,.sortable-task.sort-settling { transition:none; } }
 
 .direct-sort > .task-row, .direct-sort .task-main {

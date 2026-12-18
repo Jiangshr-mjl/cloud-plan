@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { GripVertical } from "lucide-react";
 import type { Task } from "@/lib/planner";
 
-type Props = { direct?: boolean; items: Task[]; render: (task: Task) => ReactNode; onReorder: (ids: string[]) => void; disabled?: boolean; label: string; canDrag?: (task: Task) => boolean };
+type Props = { items: Task[]; render: (task: Task) => ReactNode; onReorder: (ids: string[]) => void; disabled?: boolean; label: string; canDrag?: (task: Task) => boolean };
 type Drag = { id: string; pointer: number; startY: number; y: number; x: number; scroll: number; top: number; left: number; right: number; ids: string[]; heights: number[]; offsets: number[]; next: string[]; active: boolean; settling: boolean; frame: number; timer?: ReturnType<typeof setTimeout>; handle: HTMLElement; hold?: ReturnType<typeof setTimeout> };
 
 // Keep DOM order stable while dragging: neighbours make room with transforms.
 // Persist a single reorder only after a valid drop; cancellation never writes.
-export default function SortableTasks({ direct = false, items, render, onReorder, disabled = false, label, canDrag = () => true }: Props) {
+export default function SortableTasks({ items, render, onReorder, disabled = false, label, canDrag = () => true }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
@@ -67,13 +66,13 @@ export default function SortableTasks({ direct = false, items, render, onReorder
   // Let ordinary swipes scroll until a long press activates touch sorting.
   useEffect(() => {
     const list = root.current;
-    if (!direct || !list) return;
+    if (!list) return;
     const preventScroll = (e: TouchEvent) => {
       if (drag.current?.active && !drag.current.settling && e.cancelable) e.preventDefault();
     };
     list.addEventListener("touchmove", preventScroll, {passive:false});
     return () => list.removeEventListener("touchmove", preventScroll);
-  }, [direct]);
+  }, []);
   function paint() {
     const d = drag.current;
     if (!d || d.settling) return;
@@ -102,7 +101,7 @@ export default function SortableTasks({ direct = false, items, render, onReorder
   function lift(d: Drag, task: Task) {
     if (drag.current !== d || d.settling) return;
     d.active = true;
-    suppressClick.current = direct;
+    suppressClick.current = true;
     root.current?.classList.add("sort-active");
     d.handle.closest(".sortable-task")?.classList.add("sort-lifted");
     setMessage(`正在移动${task.title}，按 Escape 取消`);
@@ -113,8 +112,9 @@ export default function SortableTasks({ direct = false, items, render, onReorder
     suppressClick.current = false;
     if (disabled || drag.current) return;
     const target = event.target as Element;
-    if (direct && target.closest("button:not(.task-main),details,a,input,select,textarea")) return;
-    if (!direct) event.preventDefault();
+    // Project rows live inside <details>. Only exclude controls inside this row.
+    const control = target.closest("button:not(.task-main),details,a,input,select,textarea");
+    if (control && event.currentTarget.contains(control)) return;
     event.stopPropagation();
     const elements = nodes(), rects = elements.map(n => n.getBoundingClientRect());
     const bounds = root.current!.getBoundingClientRect();
@@ -122,7 +122,7 @@ export default function SortableTasks({ direct = false, items, render, onReorder
     handle.setPointerCapture(event.pointerId);
     drag.current = { id: task.id, pointer: event.pointerId, startY: event.clientY, y: event.clientY, x: event.clientX, scroll: window.scrollY, top: rects[0].top, left: bounds.left, right: bounds.right, ids: items.map(t => t.id), next: items.map(t => t.id), heights: rects.map(r => r.height), offsets: rects.map(r => r.top - rects[0].top), active: false, settling: false, frame: 0, handle };
     const d = drag.current;
-    if (direct && event.pointerType === "touch") {
+    if (event.pointerType === "touch") {
       d.hold = setTimeout(() => lift(d, task), 280);
     }
   }
@@ -150,7 +150,7 @@ export default function SortableTasks({ direct = false, items, render, onReorder
         if (drag.current?.handle === e.target && drag.current.pointer === e.pointerId) finish(false);
       },
       onKeyDown: (e: ReactKeyboardEvent<HTMLElement>) => {
-        if (direct && !(e.target as Element).matches(".task-main")) return;
+        if (!(e.target as Element).matches(".task-main")) return;
         if (drag.current || disabled || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
         e.preventDefault(); e.stopPropagation();
         const to = index + (e.key === "ArrowUp" ? -1 : 1);
@@ -164,14 +164,13 @@ export default function SortableTasks({ direct = false, items, render, onReorder
     {items.map((task, index) => {
       const sortable = canDrag(task) && items.length > 1;
       const events = sortable ? handlers(task, index) : undefined;
-      return <div className={`sortable-task ${sortable ? direct ? "direct-sort" : "has-sort-handle" : ""}`}
-        data-sort-id={task.id} key={task.id} {...(direct ? events : undefined)}
+      return <div className={`sortable-task ${sortable ? "direct-sort" : ""}`}
+        data-sort-id={task.id} key={task.id} {...events}
         onClickCapture={e => {
-          if (direct && suppressClick.current && e.detail > 0) {
+          if (sortable && suppressClick.current && e.detail > 0) {
             e.preventDefault(); e.stopPropagation(); suppressClick.current = false;
           }
         }}>
-        {!direct && sortable && <button type="button" className="task-sort-handle" aria-label={`拖动排序：${task.title}`} title="拖动排序；也可用上下方向键移动" disabled={disabled} {...events} onClick={e=>e.stopPropagation()}><GripVertical size={17}/></button>}
         {render(task)}
       </div>;
     })}

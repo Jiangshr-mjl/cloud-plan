@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { randomUUID } from 'node:crypto';
-import { applyOperation, beijingDate } from '../lib/planner.ts';
+import { applyOperation, beijingDate, weekStart } from '../lib/planner.ts';
 
 const browser = await chromium.launch({channel:'msedge'});
 try {
@@ -11,7 +11,10 @@ try {
     const base = {notes:'保留备注',dueDate:null,important:true,urgent:false,completedAt:null,createdAt:now,updatedAt:now,version:0};
     const parent = {...base,id:randomUUID(),kind:'goal',parentId:null,title:'排序测试项目',plannedDate:null,order:0};
     const tasks = ['第一项','第二项','第三项'].map((title,order)=>({...base,id:randomUUID(),kind:'step',parentId:parent.id,title,plannedDate:beijingDate(),order}));
-    let state = {revision:0,tasks:[parent,...tasks]};
+    const weekly={...parent,id:randomUUID(),kind:'weekly',title:'独立周重点',plannedDate:weekStart(beijingDate())};
+    const steps=tasks.map(t=>({...t,id:randomUUID(),parentId:weekly.id,plannedDate:null}));
+    parent.weekDate=weekStart(beijingDate());
+    let state = {revision:0,tasks:[parent,...tasks,weekly,...steps]};
     const operations=[];
     await page.route('**/api/planner',async route=>{
       if(route.request().method()==='POST'){
@@ -52,22 +55,40 @@ try {
     await page.getByTitle('立即同步',{exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('.sync-status')?.textContent?.includes('已同步'));
     for(const task of tasks){const stored=state.tasks.find(t=>t.id===task.id);assert.equal(stored.parentId,parent.id);assert.equal(stored.plannedDate,task.plannedDate);assert.equal(stored.notes,task.notes);}
-    assert.deepEqual([...state.tasks.filter(t=>t.kind==='step')].sort((a,b)=>a.order-b.order).map(t=>t.title),['第二项','第一项','第三项']);
+    assert.deepEqual([...state.tasks.filter(t=>t.parentId===parent.id)].sort((a,b)=>a.order-b.order).map(t=>t.title),['第二项','第一项','第三项']);
     await page.reload();await list.waitFor();assert.deepEqual(await order(),['第二项','第一项','第三项']);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await page.screenshot({path:`outputs/task-sort-${width}.png`,fullPage:true});
+    async function moveFirstBelowSecond(group) {
+      await group.scrollIntoViewIfNeeded();
+      assert.equal(await group.locator('.task-sort-handle').count(),0);
+      const titles=group.locator('.task-title');
+      const [one,two,three]=await titles.allTextContents();
+      const a=await titles.nth(0).boundingBox(),b=await titles.nth(1).boundingBox();
+      await page.mouse.move(a.x+5,a.y+5);
+      await page.mouse.down();
+      await page.mouse.move(b.x+5,b.y+b.height+1,{steps:12});
+      await group.locator('.sort-lifted').waitFor({timeout:3000});
+      await page.mouse.up();
+      await group.locator('.sort-lifted').waitFor({state:'hidden'});
+      assert.deepEqual(await titles.allTextContents(),[two,one,three]);
+      assert.equal(await page.locator('dialog[open]').count(),0);
+    }
+    await page.getByRole('button',{name:'展开子任务：独立周重点'}).click();
+    await moveFirstBelowSecond(page.locator('.weekly-subtasks .sortable-tasks'));
+    await page.locator('.week-focus .project-card>summary').first().click();
+    const weeklyProject=page.locator('.week-focus .project-content>.sortable-tasks');
+    await moveFirstBelowSecond(weeklyProject);
+    await weeklyProject.getByRole('button',{name:'编辑：第二项',exact:true}).focus();
+    await page.keyboard.press('ArrowUp');
     await page.getByRole('button',{name:'项目管理',exact:true}).click();
     await page.locator('.project-card').first().locator('summary').first().click();
     const projectList=page.locator('.project-content > .sortable-tasks').first();
-    await projectList.getByRole('button',{name:'拖动排序：第一项',exact:true}).waitFor();
-    await projectList.getByRole('button',{name:'拖动排序：第一项',exact:true}).focus();
+    await projectList.getByRole('button',{name:'编辑：第一项',exact:true}).waitFor();
+    await projectList.getByRole('button',{name:'编辑：第一项',exact:true}).focus();
     await page.keyboard.press('ArrowUp');
     assert.deepEqual(await projectList.locator(':scope > .sortable-task .task-title').allTextContents(),['第一项','第二项','第三项']);
-    const ph=projectList.getByRole('button',{name:'拖动排序：第一项',exact:true});
-    await ph.scrollIntoViewIfNeeded();
-    const pa=await ph.boundingBox(),pb=await projectList.getByRole('button',{name:'拖动排序：第二项',exact:true}).boundingBox();
-    await page.mouse.move(pa.x+14,pa.y+18);await page.mouse.down();await page.mouse.move(pb.x+14,pb.y+36,{steps:12});
-    await page.locator('.sort-lifted').waitFor();await page.mouse.up();await page.locator('.sort-lifted').waitFor({state:'hidden'});
+    await moveFirstBelowSecond(projectList);
     assert.deepEqual(await projectList.locator(':scope > .sortable-task .task-title').allTextContents(),['第二项','第一项','第三项']);
     await page.screenshot({path:`outputs/task-sort-project-${width}.png`,fullPage:true});
     await page.close();console.log(`PASS ${width}px: drag, cancel, keyboard, save, reload, task associations`);
