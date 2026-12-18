@@ -24,6 +24,13 @@ try{for(const width of [1360,390,320]){
  const parentLabel=page.locator('.week-focus .weekly-parent');
  await parentLabel.waitFor();
  assert.equal(await parentLabel.textContent(),[app.title,parent.title].join(' › '));
+ const offsets=await page.locator('.task-list .task-row').evaluateAll(rows=>rows.map(row=>{
+   const box=row.querySelector('.check-button').getBoundingClientRect();
+   const title=row.querySelector('.task-title');
+   const firstLine=title.getBoundingClientRect().top+parseFloat(getComputedStyle(title).lineHeight)/2;
+   return Math.abs(box.top+box.height/2-firstLine);
+ }));
+ assert.ok(offsets.length && offsets.every(offset=>offset<=1),'checkbox centers on the first line of each daily task');
  const dailyPath=page.locator('.task-list .task-parent');
  assert.equal(await dailyPath.count(),1);
  assert.equal(await dailyPath.textContent(),[app.title,parent.title,root.title].join(' › '));

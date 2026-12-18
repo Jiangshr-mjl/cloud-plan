@@ -82,7 +82,13 @@ body:has(:is(.view-daily,.view-goals,.view-habits,.view-history,.view-settings))
   .view-daily .task-parent > svg { margin-top:1px; }
 }
 .view-daily .daily-layout .task-row.is-focus .task-title { font-weight:600; }
-.view-daily .daily-layout .check-button { border-radius:50%; }
+.view-daily .daily-task-content {
+  display:flex; align-items:flex-start; min-width:0; flex:1 1 178px; gap:12px;
+}
+.view-daily .daily-task-content > .task-main { gap:4px; padding:0; }
+.view-daily .daily-task-content > .check-button {
+  border-radius:50%; margin-top:1px;
+}
 .view-daily .daily-layout .add-line { background:transparent; border:0; padding:0 22px; min-height:54px; font-size:15px; }
 .view-daily .daily-completed,.view-daily .overdue-panel { border:0; padding:0; background:transparent; }
 .view-daily .daily-completed>summary,.view-daily .overdue-panel>summary { padding:0; min-height:48px; font-size:15px; }
@@ -147,6 +153,8 @@ body:has(:is(.view-daily,.view-goals,.view-habits,.view-history,.view-settings))
   .view-daily .daily-layout .task-list { padding:0 4px; }
   .view-daily .daily-layout .task-row { padding:9px 0; gap:6px; min-height:61px; }
   .view-daily .daily-layout .task-title { font-size:16px; }
+  .view-daily .daily-task-content { flex-basis:160px; gap:8px; }
+  .view-daily .daily-task-content > .check-button { margin-top:0; }
   .view-daily .daily-layout .add-line { padding-inline:16px; min-height:50px; }
   .daily-entry { padding:10px; }
 }
